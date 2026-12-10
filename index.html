@@ -543,7 +543,7 @@
             <span class="line todo" id="lineTodo"></span>
             <img class="knob" id="knob" src="assets/icons/knob.svg" width="29" height="29" alt="">
           </div>
-          <img src="assets/icons/menu.svg" width="24" height="24" alt="">
+          <img id="navMenu" src="assets/icons/menu.svg" width="24" height="24" alt="안내 종료" style="cursor:pointer">
         </div>
       </div>
     </div>
@@ -1051,13 +1051,16 @@ document.addEventListener('keydown', (e) => {
   if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) return; // 글자 입력 중에는 커서 이동으로 둠
   if ($('#save').classList.contains('active')) return; // 경로 저장 화면에서는 동작 안 함
   if (!$('#route3').classList.contains('active')) { if (!state.choice) state.choice = 'tree'; go('route3'); }
+  jumpToEnd();
+});
+function jumpToEnd() { // 현재 위치를 목적지로 옮기고 도착 처리 (방향키·하단 세줄바 공용)
   const nav = state.nav; if (!nav || nav.done) return;
   const r = nav.route, end = r.path[r.path.length - 1];
   nav.disp = end; nav.dispAlong = r.total;
   state.map3.setOverlay('me', end, el('<div class="me"></div>'), 0.5, 0.5, 5);
   if (nav.follow) state.map3.follow(end, nav.followY);
   updateNav(end, r.total); // 남은 거리 0 → arrive()
-});
+}
 
 /* =========================================================
    4 : 실제 안내 — GPS(가능하면) / 아니면 루트를 따라 이동
@@ -1150,6 +1153,7 @@ function arrive() {
    ========================================================= */
 $('#mClose').addEventListener('click', () => $('#arrive').classList.remove('on'));
 $('#mEnd').addEventListener('click', () => { $('#arrive').classList.remove('on'); go('home'); });
+$('#navMenu').addEventListener('click', jumpToEnd); // 하단 세줄바: 오른쪽 방향키처럼 바로 목적지 도착
 $('#mSave').addEventListener('click', () => { // 경로 저장 화면은 매력 태그를 아무것도 안 고른 상태로 시작
   $('#arrive').classList.remove('on');
   document.querySelectorAll('.htag').forEach((t) => t.classList.remove('on')); $('#tagCount').textContent = '0/3';
