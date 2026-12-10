@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>루티 Routi · 따라가는 지도</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
+<style>
+  :root {
+    --mint: #55d1a5; --mint-deep: #22b38a; --mint-line: #d8f4ea; --mint-bg: #eefcf7;
+    --g50: #fafafb; --g100: #f2f2f7; --g200: #e5e5ea; --g300: #d1d1d6; --g500: #aeaeb2; --g600: #8e8e93; --g700: #68686c; --g800: #494951;
+    --pre: "Pretendard Variable", Pretendard, -apple-system, sans-serif;
+    --wanted: "Wanted Sans Variable", "Wanted Sans", "Pretendard Variable", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { font-family: var(--pre); background: #e9ecea; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #000; }
+  button { font: inherit; border: 0; background: none; cursor: pointer; color: inherit; }
+  input { font: inherit; border: 0; outline: 0; background: none; }
+
+  /* 피그마 프레임(402 × 874) 그대로. 창이 작으면 비율 유지하며 축소 */
+  .phone { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; } /* 피그마처럼 글자를 얇게(그레이스케일) 렌더링 */
+  .phone { position: relative; width: 402px; height: 874px; flex: none; background: #fff; overflow: hidden; border-radius: 44px; box-shadow: 0 20px 60px rgba(0,0,0,.18); }
+  .statusbar { position: absolute; top: 0; left: 0; width: 402px; height: 62px; z-index: 40; background: #fff; pointer-events: none; }
+  .statusbar img { display: block; }
+  .screen { position: absolute; inset: 0; display: none; background: #fff; overflow: hidden; }
+  .screen.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .abs { position: absolute; }
+  .cx { left: 50%; transform: translateX(-50%); }
+  .routi-blob { border-radius: 50%; background: radial-gradient(circle at 36% 30%, #8ee6c6, #3fc293 72%); }
+
+  /* 입력창 (Home · route 1) */
+  .chatbar { position: absolute; display: flex; align-items: center; gap: 10px; padding: 8px; background: #fff; border: 1px solid var(--mint-line); border-radius: 40px; filter: drop-shadow(0 4px 5px rgba(34,179,138,.1)); }
+  .chatbar .field { flex: 1; min-width: 0; height: 38px; background: #f8f8fb; border-radius: 20px; padding: 0 12px; font-weight: 500; font-size: 12px; letter-spacing: -0.24px; color: rgba(0,0,0,.8); }
+  .chatbar .field::placeholder { color: rgba(0,0,0,.6); }
+  .ibtn { width: 36px; height: 36px; flex: none; border-radius: 30px; background: #f8f8fb; display: flex; align-items: center; justify-content: center; }
+  .ibtn.mint { background: var(--mint); }
+  .ibtn.listening { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(85,209,165,.25); } }
+
+  /* ---------- 1. Home ---------- */
+  #home .glow { position: absolute; left: 0; top: 533px; width: 402px; height: 341px; pointer-events: none; }
+  #home .hello { top: 210px; font-weight: 600; font-size: 24px; letter-spacing: -0.48px; text-align: center; white-space: nowrap; line-height: normal; }
+  #home .hello b { color: var(--mint-deep); font-weight: 600; }
+  #home .hero { left: 62px; top: 310px; width: 278px; height: 255px; object-fit: cover; }
+  #home .chatbar { left: 44px; top: 565px; width: 314px; }
+  .tabbar { position: absolute; left: 0; bottom: 0; width: 402px; height: 80px; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,.15); overflow: hidden; z-index: 5; }
+  .tabbar::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 1px; background: #eff2f0; }
+  .tab { position: absolute; top: 6px; width: 100.5px; height: 68px; }
+  .tab img { position: absolute; left: 38.25px; top: 8px; }
+  .tab span { position: absolute; top: 41px; left: 0; width: 100%; text-align: center; font-family: var(--wanted); font-weight: 500; font-size: 11px; line-height: 16px; color: var(--g600); } /* 선택 안 된 탭: Medium · #8E8E93 */
+  .tab.on span { color: var(--mint-deep); font-weight: 600; } /* 선택된 탭(홈): SemiBold · #22B38A */
+
+  /* ---------- 2. route 1 (루트 찾기 채팅) ---------- */
+  .topnav { position: absolute; top: 62px; left: 0; width: 402px; height: 53px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; background: #fff; z-index: 5; }
+  .topnav h1 { font-weight: 700; font-size: 18px; letter-spacing: -0.36px; }
+  #route1 .chat { position: absolute; top: 115px; left: 0; width: 402px; height: 655px; overflow-y: auto; padding: 32px 16px 24px 20px; display: flex; flex-direction: column; gap: 20px; scrollbar-width: none; }
+  #route1 .chat::-webkit-scrollbar { display: none; }
+  #route1 .chatbar { left: 16px; top: 778px; width: 370px; gap: 8px; }
+  .u { align-self: flex-end; max-width: 300px; background: var(--g50); border-radius: 20px; padding: 12px; font-weight: 500; font-size: 14px; letter-spacing: -0.28px; color: var(--g700); display: flex; gap: 10px; align-items: center; animation: pop .25s ease; }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .r { display: flex; gap: 10px; align-items: flex-start; animation: pop .25s ease; }
+  .r.inline { gap: 13px; align-items: center; padding-left: 3px; }
+  .avatar { width: 44px; height: 44px; flex: none; border-radius: 24px; border: 1px solid #e7e9ef; overflow: hidden; position: relative; background: #fff; }
+  .avatar img { position: absolute; width: 145.45%; height: 132.93%; left: -21.82%; top: -3.43%; max-width: none; }
+  .avatar .routi-blob { position: absolute; inset: 7px; }
+  .rbody { padding-top: 15px; display: flex; flex-direction: column; gap: 16px; }
+  .r.inline .rbody { padding-top: 0; }
+  .r.cta-row .rbody { padding-top: 19px; gap: 8px; }
+  .rt { font-family: var(--wanted); font-weight: 600; font-size: 16px; line-height: 1.55; color: rgba(0,0,0,.8); white-space: nowrap; }
+  .rs { font-family: var(--wanted); font-size: 14px; line-height: 1.5; color: rgba(0,0,0,.6); }
+  .opts { width: 241px; border: 1px solid var(--g200); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .opt { background: var(--mint-bg); border-radius: 20px; padding: 8px; display: flex; gap: 10px; align-items: center; font-weight: 500; font-size: 12px; letter-spacing: -0.24px; color: rgba(0,0,0,.6); border: 1px solid transparent; text-align: left; transition: border-color .15s, opacity .15s; }
+  .opt:hover { border-color: var(--mint); }
+  .opt.picked { border-color: var(--mint); color: rgba(0,0,0,.8); }
+  .opts.locked .opt { pointer-events: none; }
+  .opts.locked .opt:not(.picked) { opacity: .45; }
+  .ic { width: 20px; height: 20px; border-radius: 20px; background: var(--mint); flex: none; display: flex; align-items: center; justify-content: center; }
+  .dots { display: block; animation: blink 1.1s ease-in-out infinite; }
+  @keyframes blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .cta { width: 181px; height: 48px; padding: 0 20px; border-radius: 12px; background: var(--mint); color: rgba(255,255,255,.91); font-weight: 600; font-size: 15px; letter-spacing: -0.3px; display: flex; gap: 8px; align-items: center; justify-content: center; white-space: nowrap; animation: pop .25s ease; }
+
+  /* ---------- 지도 공통 ---------- */
+  .map { position: absolute; inset: 0; background: #eef1ef; }
+  .fallback-map { background-color: #f1f3f2; background-image: linear-gradient(#e4e8e6 1px, transparent 1px), linear-gradient(90deg, #e4e8e6 1px, transparent 1px); background-size: 40px 40px; overflow: hidden; }
+  .fallback-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .fallback-map .ov { position: absolute; left: 0; top: 0; }
+  .fallback-note { position: absolute; left: 12px; bottom: 8px; font-size: 10px; color: var(--g600); background: rgba(255,255,255,.8); padding: 2px 6px; border-radius: 6px; pointer-events: none; }
+  .pin { display: block; pointer-events: none; }
+  .me { width: 18px; height: 18px; border-radius: 50%; background: var(--mint-deep); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(34,179,138,.2), 0 2px 4px rgba(0,0,0,.25); }
+  .dot6 { width: 6px; height: 6px; margin: -1px; flex: none; display: block; }
+
+  /* ---------- 3. route 2 (추천 경로) ---------- */
+  #route2 .rcard { position: absolute; top: 62px; left: 16px; width: 370px; z-index: 5; background: #fff; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.15)); }
+  .od { background: var(--g50); border-radius: 12px; padding: 12px 16px; display: flex; gap: 16px; align-items: center; }
+  .od .rows { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .od .row { display: flex; align-items: center; justify-content: space-between; height: 24px; }
+  .od .place { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .od hr { border: 0; border-top: 1px solid var(--g200); }
+  .modes { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
+  .mode-walk { background: var(--g800); color: #fff; border-radius: 20px; padding: 4px 12px 4px 8px; display: flex; gap: 2px; align-items: center; font-weight: 500; font-size: 14px; }
+  .cards { position: absolute; left: 0; top: 615px; width: 402px; z-index: 5; display: flex; gap: 8px; overflow-x: auto; align-items: center; padding: 6px 20px 24px; scrollbar-width: none; filter: drop-shadow(0 4px 20px rgba(0,0,0,.15)); } /* 피그마: 그림자 y4 · blur20 · 15% */
+  .cards::-webkit-scrollbar { display: none; }
+  .card { flex: none; background: #fff; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 16px; text-align: left; }
+  /* 추천 카드: 피그마 테두리 = 2px 그라데이션(#D8F4EA → #D3E396 → #55D1A5), 안쪽 정렬 */
+  .card.c1 { width: 222px; height: 153px; border: 2px solid var(--g200); }
+  .card.c2 { border: 2.027px solid var(--g200); width: 222.953px; height: 151px; padding: 16.215px; gap: 16.215px; }
+  .card[data-pick] { cursor: pointer; transition: transform .12s; }
+  .card[data-pick]:active { transform: scale(.98); }
+  .card.c3 { border: 1.013px solid #e7e9ef; width: 222.953px; height: 151px; padding: 16.215px; gap: 16.215px; border-radius: 12px; }
+  .card.c3.sel { border-width: 2.03px; border-color: transparent; } /* 피그마 807:2520: 선택 시 2.03px 그라데이션 테두리 · 둥글기 12 */
+  .card.c2 .k, .card.c3 .k { font-size: 12.161px; } /* 피그마: 최단 시간·큰길 우선 카드는 1.0134배 크기 */
+  .card.c2 .min, .card.c3 .min { font-size: 20.268px; }
+  .card.c2 .body, .card.c3 .body { gap: 4.054px; }
+  .card.c2 .tags, .card.c3 .tags { gap: 4.054px; }
+  .card.c2 .desc { font-size: 12.161px; }
+  .card.c2 .tag, .card.c3 .tag { font-size: 11.148px; padding: 4.054px 6.081px; border-radius: 20.268px; } /* 큰 길 · 대로변: 배경 없음, 1px #E5E5EA 테두리 */
+  .card.c3 .desc { font-size: 12.161px; width: 185px; white-space: normal; word-break: keep-all; } /* 고른 카드는 그라데이션 테두리 */
+  .card.sel { border-color: transparent;
+    background: linear-gradient(#fff, #fff) padding-box, linear-gradient(129.72deg, #d8f4ea -30.35%, #d3e396 -27.07%, #55d1a5 107.44%) border-box; }
+  .card .k { color: var(--mint-deep); font-weight: 500; font-size: 12px; letter-spacing: -0.24px; }
+  .card .min { font-weight: 700; font-size: 20px; letter-spacing: -0.4px; margin-top: 2px; }
+  .card .body { display: flex; flex-direction: column; gap: 4px; }
+  .tags { display: flex; gap: 4px; }
+  .tag { border-radius: 20px; padding: 4px 6px; font-weight: 500; font-size: 11px; letter-spacing: -0.22px; color: rgba(0,0,0,.5); white-space: nowrap; }
+  .tag.line { border: 1px solid var(--g200); }
+  .tag.grad { color: #fff; background-image: linear-gradient(125.42deg, #d8f4ea -73.57%, #d3e396 -73.57%, #55d1a5 105.48%); } /* 산책길 태그 */
+  .tag.dark { color: #fff; background: var(--g700); }
+  .tag.soft { background: #f8f8fb; }
+  .card .desc { font-weight: 500; font-size: 12px; letter-spacing: -0.24px; color: rgba(0,0,0,.4); line-height: 1.45; white-space: nowrap; }
+  .start-btn { position: absolute; left: 0; bottom: 0; width: 402px; height: 64px; z-index: 6; background: var(--mint); color: #fff; font-weight: 600; font-size: 16px; letter-spacing: -0.32px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.15)); }
+  .edit-panel { position: absolute; left: 16px; right: 16px; top: 260px; z-index: 7; background: rgba(255,255,255,.96); border-radius: 14px; padding: 12px; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.15); display: none; }
+  .edit-panel.on { display: block; }
+  .edit-panel .btns { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .edit-panel button { background: var(--g100); padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+  .edit-panel button.sel { background: var(--mint); color: #fff; }
+  .edit-panel textarea { width: 100%; height: 64px; font: 11px monospace; border: 1px solid var(--g200); border-radius: 8px; padding: 6px; }
+
+  /* ---------- 4. route 3 (실제 안내) ---------- */
+  #route3 .ncard { position: absolute; top: 77px; left: 13px; width: 373px; z-index: 5; background: #fff; border: 1px solid var(--g100); border-radius: 24px; padding: 28px 16px 16px; display: flex; flex-direction: column; gap: 24px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.15)); }
+  .turn { display: flex; gap: 24px; align-items: flex-start; }
+  .turn .left { width: 53px; display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+  .turn .circle { width: 48px; height: 48px; align-self: flex-start; background: url(assets/icons/turn-routi.png) no-repeat 0 0 / 40.513px 40.974px; } /* 피그마 '사용자 프로필 아이콘': 동그라미 안 루티 (40.5px, 왼쪽 위) */
+  .turn .dist { font-weight: 700; font-size: 14px; color: var(--g800); white-space: nowrap; }
+  .turn .right { display: flex; flex-direction: column; gap: 12px; }
+  .turn .instr { font-weight: 700; font-size: 18px; color: var(--g800); white-space: nowrap; }
+  .mini { display: flex; flex-direction: column; font-size: 12px; color: var(--g800); }
+  .mini .p { display: flex; gap: 8px; align-items: center; height: 14px; }
+  .mini .link { display: block; }
+  .navbar { display: flex; align-items: center; gap: 8px; width: 340px; padding: 8px 12px 8px 8px; background: #fff; border: 1px solid var(--mint-line); border-radius: 40px; filter: drop-shadow(0 0 5px rgba(0,0,0,.1)); }
+  .navbar .field { width: 274px; height: 41px; background: var(--g100); border-radius: 20px; padding: 0 12px; font-weight: 500; font-size: 13px; letter-spacing: -0.26px; color: var(--g800); }
+  .navbar .field::placeholder { color: var(--g500); }
+  /* 걷는 루티: 지도와 상관없이 길안내 창 아래 오른쪽 위에 고정 (피그마 좌표) */
+  .walker { position: absolute; left: 229px; top: 276px; width: 177.45px; height: 160.943px; z-index: 4; pointer-events: none; object-fit: cover; }
+  .say { position: absolute; left: 159px; top: 291px; width: 103.169px; height: 44.019px; z-index: 4; background: #fff; border-radius: 27.512px; display: flex; align-items: center; justify-content: center; font-size: 14px; letter-spacing: -0.28px; color: #5d5d5d; pointer-events: none; }
+  .say-tail { position: absolute; left: 234.66px; top: 326.77px; z-index: 4; transform: scaleX(-1); pointer-events: none; }
+  .sheet { position: absolute; left: 0; bottom: 0; width: 402px; z-index: 5; background: #fff; border-radius: 20px 20px 0 0; padding: 12px 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; filter: drop-shadow(0 -4px 10px rgba(0,0,0,.15)); }
+  .sheet .handle { width: 60px; height: 5px; border-radius: 3px; background: #e1e1e1; }
+  .sheet .info { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+  .sheet .eta { display: flex; gap: 6px; align-items: center; font-weight: 700; font-size: 14px; color: var(--mint-deep); margin-top: 12px; }
+  .sheet .eta i { width: 1px; height: 17px; background: var(--g300); }
+  .sheet .arrive { font-weight: 500; font-size: 12px; color: var(--mint); margin-top: 2px; }
+  .progress-row { display: flex; align-items: center; justify-content: space-between; height: 41px; }
+  .track { position: relative; width: 335px; height: 41px; }
+  .track .start-ic { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 2; display: block; }
+  .track .line { position: absolute; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; }
+  .track .done { left: 12px; background: #e2e2e7; }
+  .track .todo { right: 0; background: var(--mint-deep); }
+  .track .knob { position: absolute; top: 50%; width: 29px; height: 29px; margin: -14.5px 0 0 -2.5px; z-index: 3; transition: left .2s linear, transform .2s linear; }
+
+  /* ---------- 5. route 4 (도착 팝업) ---------- */
+  .dim { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.42); display: none; }
+  .dim.on { display: block; animation: fadeIn .2s ease; }
+  .modal { position: absolute; left: 41px; top: 277px; width: 320px; height: 320px; background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,.15); }
+  .modal h2 { position: absolute; left: 77px; top: 28px; font-family: var(--wanted); font-weight: 600; font-size: 20px; line-height: 1.4; white-space: nowrap; }
+  .modal .hi { position: absolute; left: 82px; top: 42px; width: 156px; height: 208px; object-fit: cover; }
+  .modal .x { position: absolute; left: 279px; top: 16px; width: 24px; height: 24px; }
+  .modal .bottom { position: absolute; left: 15px; top: 228px; width: 290px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+  .modal .q { font-weight: 500; font-size: 13px; color: var(--g600); }
+  .modal .row2 { display: flex; gap: 8px; width: 290px; }
+  .modal .row2 button { flex: 1; height: 44px; border-radius: 12px; font-weight: 600; font-size: 14px; }
+  .modal .ghost { border: 1px solid var(--g200); color: var(--g600); background: #fff; }
+  .modal .solid { background: var(--mint); color: #fff; }
+  .modal .row2 button { transition: box-shadow .15s; }
+  .modal .solid:hover { box-shadow: inset 0 0 0 999px rgba(0,0,0,.2); /* 피그마 854:3397: 원래 색 위에 #000000 20% */ } /* 도착 팝업 '경로 저장하기' 호버 */
+  .modal .ghost:hover { background: #e5e5ea; } /* 도착 팝업 '안내 종료하기' 호버: 버튼 안쪽 #E5E5EA */
+  .modal .ghost { transition: background .15s; }
+
+  /* ---------- 6. 경로 저장하기 ---------- */
+  #save .topnav { padding: 0 16px; }
+  #save .topnav h1 { font-family: var(--wanted); }
+  #save .form { position: absolute; top: 115px; left: 0; width: 402px; height: 649px; overflow-y: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 36px; scrollbar-width: none; }
+  #save .form::-webkit-scrollbar { display: none; }
+  .sec { display: flex; flex-direction: column; gap: 12px; font-family: var(--wanted); }
+  .sec .head { display: flex; align-items: center; }
+  .sec .head p { flex: 1; font-weight: 600; font-size: 16px; line-height: 23px; color: #171a19; }
+  .sec .head small { font-weight: 500; font-size: 12px; line-height: 1.4; color: #6b7370; }
+  .sec .head small.light { color: var(--g500); }
+  .name-box { height: 52px; background: var(--g100); border-radius: 12px; padding: 0 16px; display: flex; align-items: center; gap: 8px; }
+  .name-box input { flex: 1; font-family: var(--wanted); font-weight: 500; font-size: 13px; color: #171a19; }
+  .name-box input::placeholder { color: var(--g500); }
+  .name-box small { font-family: var(--wanted); font-weight: 500; font-size: 12px; color: var(--g500); }
+  .htags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .htag { padding: 6px 10px; border-radius: 50px; font-family: var(--wanted); font-weight: 600; font-size: 12px; line-height: 18px; background: #fff; border: 1px solid var(--g200); color: var(--g600); transition: background .15s, color .15s, border-color .15s; }
+  .htag.on { background: var(--mint-line); border-color: var(--mint-line); color: var(--mint-deep); }
+  .photos { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .photo-add { width: 72px; height: 72px; flex: none; border-radius: 12px; background: #f2f2f6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-family: var(--wanted); font-weight: 500; font-size: 12px; line-height: 17px; color: #6b7370; }
+  .thumb { width: 72px; height: 72px; flex: none; border-radius: 12px; object-fit: cover; }
+  .sec .note { font-size: 13px; line-height: 19px; color: var(--g600); }
+  .save-bar { position: absolute; left: 0; bottom: 0; width: 402px; height: 110px; padding: 12px 20px 46px; background: #fff; border-top: 1px solid #eff2f0; }
+  .save-bar button:hover { box-shadow: inset 0 0 0 999px rgba(0,0,0,.2); /* 피그마 854:3397: 원래 색 위에 #000000 20% */ } /* '경로 저장하기' 호버 */
+  .save-bar button { transition: box-shadow .15s; width: 100%; height: 52px; border-radius: 12px; background: var(--mint); color: #fff; font-family: var(--wanted); font-weight: 600; font-size: 15px; line-height: 22px; }
+  .home-ind { position: absolute; left: 134px; top: 95px; width: 134px; height: 5px; border-radius: 3px; background: #171a19; }
+
+
+  /* ---------- 마이페이지 (피그마 807:2067) ---------- */
+  #my { background: #fafafb; }
+  .myscroll { position: absolute; top: 62px; left: 0; width: 402px; height: 732px; overflow-y: auto; scrollbar-width: none; }
+  .myscroll::-webkit-scrollbar { display: none; }
+  .myscroll { cursor: grab; user-select: none; }
+  .mycontent { position: relative; width: 402px; height: 1047px; font-family: var(--wanted); } /* 피그마 y − 62 */
+  .myhead { position: absolute; left: 0; top: 1.5px; width: 402px; height: 53px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
+  .myhead .gap { width: 22.487px; height: 22.487px; }
+  .myhead .who { display: flex; align-items: center; gap: 12px; padding: 0 4px; }
+  .myhead .ava { width: 40.513px; height: 40.974px; background: url(assets/icons/turn-routi.png) no-repeat 0 0 / 40.513px 40.974px; }
+  .myhead .nm { font-weight: 700; font-size: 17px; line-height: 1.5; color: #000; }
+  .myhead .gear { width: 18.667px; height: 18.667px; }
+  .mychar { position: absolute; left: 31px; top: 56px; width: 341px; height: 265px; overflow: hidden; }
+  .mychar .bubble { position: absolute; left: 68.005px; top: 23px; width: 204.531px; height: 49.614px; display: flex; align-items: center; justify-content: center; }
+  .mychar .bubble img { position: absolute; left: -18.8px; top: -17.987px; width: 242.131px; height: 98.349px; }
+  .mychar .bubble p { position: relative; width: 180.23px; font-weight: 500; font-size: 10.125px; line-height: 1.5; color: #68686c; text-align: center; }
+  .mychar .bubble em { font-style: normal; color: #22b38a; }
+  .mychar .routi { position: absolute; left: 86.004px; top: 72.002px; width: 167.132px; height: 154.276px; overflow: hidden; }
+  .mychar .routi img { position: absolute; left: -0.14%; top: 0; width: 101.01%; height: 100%; }
+  .typebtn:hover { box-shadow: inset 0 0 0 999px rgba(0,0,0,.2); /* 피그마 854:3397: 원래 색 위에 #000000 20% */ } /* '걷기 유형 바꾸기' 호버 */
+  .typebtn { transition: box-shadow .15s; position: absolute; left: 50%; top: 226px; transform: translateX(-50%); background: #22b38a; border-radius: 20px; padding: 4px 12px 5px; font-family: var(--wanted); font-weight: 500; font-size: 12px; line-height: 1.4; color: #fff; white-space: nowrap; }
+  .myroutes { position: absolute; left: 10px; top: 327.1px; width: 382px; background: #fff; border: 1px solid #e5e5ea; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 17px; }
+  .myroutes .ttl { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 18px; line-height: 1.5; color: #141416; }
+  .myroutes .search { height: 44px; background: #f2f2f7; border-radius: 100px; padding: 0 16px; display: flex; align-items: center; gap: 10px; }
+  .myroutes .search input { flex: 1; min-width: 0; font-family: var(--wanted); font-weight: 500; font-size: 15px; line-height: 22px; color: #141416; background: none; border: 0; outline: none; }
+  .myroutes .search input::placeholder { color: #6b7370; }
+  .myroutes .sort { align-self: flex-end; display: flex; align-items: center; gap: 3.2px; padding: 3.2px 6.4px 2.4px 12px; margin-bottom: -7px; font-weight: 500; font-size: 13px; line-height: 1.4; color: #aeaeb2; }
+  .myroutes .sort img { transform: rotate(90deg); }
+  .myroutes .grid { display: grid; grid-template-columns: 158px 159px; grid-auto-rows: 118.5px; column-gap: 14px; row-gap: 12px; }
+  .mroute { position: relative; border: 1px solid #f2f2f7; border-radius: 12px; overflow: hidden; background: #fff; }
+  .mroute .clip { position: absolute; left: -4.97px; top: -2.08px; width: 161.97px; height: 87.903px; overflow: hidden; }
+  .mroute .clip > img, .mroute .clip > b, .mroute .clip > i { position: absolute; }
+  .mroute .clip img { object-fit: cover; }
+  .mroute .clip > b { overflow: hidden; }
+  .mroute .clip > b > img, .mroute .clip > b > i { position: absolute; }
+  .mroute .clip > i { left: 3.97px; top: 0.28px; width: 158px; height: 99px; }
+  .mroute .clip { -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(#000 calc(100% - 14px), transparent 100%); } /* 사진 영역 아래 끝을 투명하게 → 잘린 경계선이 회색 선으로 보이지 않음 */
+  .mroute .txt { position: absolute; left: 7px; top: 81.01px; width: 120px; display: flex; flex-direction: column; gap: 2.609px; line-height: 1.4; }
+  .mroute .t { font-weight: 600; font-size: 10.435px; color: #494951; }
+  .mroute .s { font-weight: 400; font-size: 6.957px; color: #8e8e93; }
+
+  /* ---------- 걷기 유형 바꾸기 (피그마 735:4479) ---------- */
+  #chsel { background: #fafafb; font-family: var(--wanted); }
+  .chglow { position: absolute; left: 14.5px; top: 9.5px; width: 366px; height: 366px; pointer-events: none; }
+  .chhead { position: absolute; left: 0; top: 63.5px; width: 402px; height: 53px; padding: 0 22px 0 18px; display: flex; align-items: center; justify-content: space-between; }
+  .chhead .back { width: 16px; height: 16px; display: flex; }
+  .chhead p { padding: 0 4px; font-weight: 700; font-size: 17px; line-height: 1.5; color: #141416; }
+  .chhead .gap { width: 18.667px; height: 18.667px; }
+  .chtitle { position: absolute; left: 0; width: 402px; top: 166px; padding-left: 1px; font-weight: 600; font-size: 20px; line-height: 1.4; color: #141416; text-align: center; }
+  .chgrid { position: absolute; left: 44px; top: 293px; width: 314.4px; display: grid; grid-template-columns: 147.2px 147.2px; gap: 20px; }
+  .chcard { width: 147.2px; height: 187.2px; border-radius: 12.8px; padding: 9.6px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6.4px; background: #fafafb; border: 0.8px solid #d1d1d6; text-align: left; transition: background .15s, border-color .15s; }
+  .chcard .pic { position: relative; width: 126.4px; height: 116.677px; overflow: hidden; opacity: .5; transition: opacity .15s; }
+  .chcard .pic img { position: absolute; max-width: none; }
+  .chcard .txt { width: 100%; display: flex; flex-direction: column; gap: 1.6px; color: #aeaeb2; }
+  .chcard b { font-weight: 700; font-size: 14.4px; line-height: 1.5; }
+  .chcard small { font-weight: 400; font-size: 12.8px; line-height: 1.55; }
+  /* 고른 카드(와 마우스를 올린 카드): 민트 테두리 · 아래쪽 민트 빛 · 캐릭터 선명 */
+  /* 테두리: 피그마 742:2459 그라데이션(1.2px, #D8F4EA → #D3E396 → #55D1A5) / 안쪽: 아래쪽 민트 빛 */
+  .chcard.on, .chcard:hover { border: 1.2px solid transparent;
+    background: radial-gradient(129.74px 165px at 74px 234.5px, #ddfbf4 0%, #fff 100%) padding-box,
+                linear-gradient(146.88deg, #d8f4ea -32.1%, #d3e396 -28.62%, #55d1a5 113.52%) border-box; }
+  .chcard.on .pic, .chcard:hover .pic { opacity: 1; }
+  .chcard.on b, .chcard:hover b { color: #22b38a; }
+  .chcard.on small, .chcard:hover small { color: #494951; }
+  .chnote { position: absolute; left: 0; width: 402px; top: 713px; font-weight: 400; font-size: 14px; line-height: 1.5; color: #aeaeb2; text-align: center; }
+
+  /* ---------- 커뮤니티 (피그마 771:3116) ---------- */
+  #community, #search, #cwrite { font-family: var(--wanted); }
+  #community { background: #fafafb; }
+  .dragscroll { overflow-y: auto; scrollbar-width: none; cursor: grab; user-select: none; }
+  .dragscroll::-webkit-scrollbar { display: none; }
+  .cscroll { position: absolute; left: 0; top: 62px; width: 402px; height: 732px; padding-bottom: 24px; }
+  .csearch { padding: 10px 16px; }
+  .csearch .bar { width: 100%; height: 52px; background: #f2f2f7; border-radius: 999px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
+  .csearch .bar span { flex: 1; font-weight: 500; font-size: 15px; line-height: 22px; color: #666972; }
+  .ccol { width: 370px; margin: 12px auto 0; display: flex; flex-direction: column; gap: 36px; }
+  .cblock { display: flex; flex-direction: column; gap: 16px; }
+  .cblock > div:first-child { width: 331px; display: flex; flex-direction: column; gap: 8px; }
+  #community .h, #search .h { font-weight: 600; font-size: 18px; line-height: 1.5; color: #171a19; white-space: nowrap; }
+  .chips, .schips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 6px 10px; border-radius: 50px; background: #fff; border: 1px solid #e5e5ea; font-family: var(--wanted); font-weight: 500; font-size: 14px; line-height: 18px; color: #8e8e93; white-space: nowrap; }
+  .chip.on { background: #55d1a5; border-color: #55d1a5; font-weight: 600; color: #fff; }
+  .cbanner { background: #d8f4ea; border-radius: 12px; padding: 4px 10px; display: flex; align-items: center; gap: 8px; }
+  .cbanner .r { position: relative; width: 44px; height: 44px; overflow: hidden; transform: scaleX(-1); flex: none; }
+  .cbanner .r img { position: absolute; left: -5.26%; top: -10.5%; width: 110.53%; height: 110.53%; max-width: none; }
+  .cbanner p { font-weight: 500; font-size: 13px; line-height: 19px; color: #22b38a; white-space: nowrap; }
+  .clist { display: flex; flex-direction: column; gap: 12px; }
+  .lhead { display: flex; align-items: center; justify-content: space-between; }
+  .lhead .sort { display: flex; align-items: center; gap: 4px; padding: 0 4px; font-weight: 500; font-size: 13px; line-height: 1.5; color: #8e8e93; }
+  .ccard { position: relative; width: 369px; height: 280px; background: #fff; border: 1px solid #e2e3e6; border-radius: 16px; overflow: hidden; flex: none; }
+  .ccard .pics, .ccard .pics b { position: absolute; }
+  .ccard .pics { inset: 0; }
+  .ccard .pics b.in { inset: 0; overflow: hidden; }
+  .ccard .pics > b { -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(#000 calc(100% - 14px), transparent 100%); } /* 사진 영역 아래 끝을 투명하게 → 제목 뒤 회색 선이 보이지 않음 */
+  .ccard .pics > b { -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(#000 calc(100% - 14px), transparent 100%); } /* 사진 영역 아래 끝을 투명하게 → 제목 뒤 회색 선 제거 */
+  .ccard .pics img { position: absolute; max-width: none; }
+  .ccard .pics img.cov { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ccard .pics img.fill { inset: 0; width: 100%; height: 100%; object-position: bottom; }
+  .ccard .pics .g { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,.25) 64%, rgba(255,255,255,.76) 84%, #fff 100%); }
+  .ccard .info { position: absolute; left: 15px; top: 152px; width: 334px; display: flex; flex-direction: column; align-items: flex-start; }
+  .ctag { background: #fff; border-radius: 20px; padding: 4px 8px; font-weight: 500; font-size: 11px; line-height: 17px; color: #8a8d96; }
+  .ctag.on { background: #d8f4ea; color: #22b38a; }
+  .ccard .ct { margin-top: 12px; font-weight: 600; font-size: 16px; line-height: 23px; color: #171a19; white-space: nowrap; }
+  .ccard .cm { font-weight: 400; font-size: 13px; line-height: 19px; color: #8e8e93; }
+  .ccard .dv { width: 100%; height: 1px; background: #f2f2f7; margin: 8px 0; }
+  .ccard .row { width: 100%; display: flex; align-items: center; justify-content: space-between; font-weight: 500; font-size: 12px; line-height: 17px; color: #494951; }
+  .ccard .like { display: flex; align-items: center; gap: 8px; }
+  .ccard .like.on { color: #22b38a; }
+  .ccard .like { font-family: var(--wanted); font-weight: 500; font-size: 12px; line-height: 17px; color: #494951; cursor: pointer; }
+  .ccard .like.on { color: #22b38a; }
+  .cfab { position: absolute; left: 323.75px; top: 702px; width: 56px; height: 56px; border-radius: 28px; background: #55d1a5; box-shadow: 0 4px 20px rgba(0,0,0,.15); display: flex; align-items: center; justify-content: center; z-index: 6; }
+  /* ---------- 검색 · 지역 선택 (피그마 723:3952 / 723:4007) ---------- */
+  #search { background: #fff; }
+  .shead { position: absolute; left: 0; top: 62px; width: 402px; height: 53px; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .shead .back { width: 24px; height: 24px; position: relative; }
+  .shead .back img { position: absolute; left: 2px; top: 3px; }
+  .shead p { font-weight: 700; font-size: 18px; letter-spacing: -0.36px; color: #000; }
+  .shead .gap { width: 24px; height: 24px; }
+  .sbody { position: absolute; left: 0; top: 115px; width: 402px; height: 679px; overflow: hidden; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 32px; }
+  .sbody.typing { gap: 28px; }
+  .sgroup { display: flex; flex-direction: column; gap: 10px; }
+  .sbar { height: 52px; background: #f2f2f7; border-radius: 100px; padding: 0 16px; display: flex; align-items: center; gap: 10px; }
+  .sbar input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-family: var(--wanted); font-weight: 500; font-size: 15px; line-height: 22px; color: #171a19; }
+  .sbar input::placeholder { color: #6b7370; }
+  .sbar .clr { width: 32px; height: 44px; display: none; align-items: center; justify-content: center; flex: none; }
+  .sbody.typing .sbar .clr { display: flex; }
+  .sgroup .hint { font-weight: 400; font-size: 13px; line-height: 19px; color: #8e8e93; }
+  .sdefault { display: flex; flex-direction: column; gap: 32px; }
+  .sresult { display: none; }
+  .sbody.typing .sdefault { display: none; }
+  .sbody.typing .sresult { display: block; }
+  .sec { display: flex; flex-direction: column; }
+  .sec.gap12 { gap: 12px; } .sec.gap8 { gap: 8px; }
+  .rlist { display: flex; flex-direction: column; }
+  .rlist > i { height: 1px; background: #eff2f0; }
+  .ritem { width: 100%; height: 68px; padding: 12px; border-radius: 20px; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .ritem.my { height: 76px; background: #eefcf7; border: 1px solid #beeddc; border-radius: 12px; }
+  .ritem .pinbg { width: 36px; height: 36px; border-radius: 18px; background: #f2f2f6; display: flex; align-items: center; justify-content: center; flex: none; }
+  .ritem.my .pinbg { background: #beeddc; }
+  .ritem .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ritem b { font-weight: 600; font-size: 15px; line-height: 23px; color: #171a19; }
+  .ritem small { font-weight: 500; font-size: 12px; line-height: 17px; color: #aeaeb2; }
+  .ritem.my small { color: #6b7370; }
+  .ritem .mylab { background: #d8f4ea; border-radius: 12px; padding: 4px 8px; font-weight: 600; font-size: 11px; line-height: 16px; color: #22b38a; white-space: nowrap; }
+  .sempty { padding: 12px; font-weight: 500; font-size: 13px; line-height: 19px; color: #aeaeb2; }
+  /* ---------- 커뮤니티 글 작성 (피그마 771:3376) ---------- */
+  #cwrite { background: #fff; }
+  .whead { position: absolute; left: 0; top: 62px; width: 402px; height: 53px; padding: 0 20px; display: flex; align-items: center; }
+  .whead .x { width: 44px; height: 44px; display: flex; align-items: center; flex: none; }
+  .whead p { flex: 1; text-align: center; font-weight: 700; font-size: 18px; letter-spacing: -0.36px; color: #000; }
+  .whead .reg { width: 44px; height: 44px; display: flex; align-items: center; justify-content: flex-end; flex: none; font-family: var(--wanted); font-weight: 600; font-size: 15px; line-height: 22px; color: #919c96; }
+  .wscroll { position: absolute; left: 0; top: 115px; width: 402px; height: 649px; }
+  .wform { padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 36px; }
+  .wsec { display: flex; flex-direction: column; gap: 12px; }
+  .wsec .h { font-weight: 600; font-size: 16px; line-height: 23px; color: #171a19; white-space: nowrap; }
+  .wsec .hrow { display: flex; align-items: center; }
+  .wsec .hrow .h { flex: 1; }
+  .wsec .hrow small { font-weight: 500; font-size: 12px; line-height: 17px; color: #aeaeb2; }
+  .wroute { width: 100%; height: 78px; background: #eefcf7; border: 1px solid #beeddc; border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .wroute .ic { width: 40px; height: 40px; border-radius: 14px; background: #beeddc; display: flex; align-items: center; justify-content: center; flex: none; }
+  .wroute .nm { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .wroute b { font-weight: 600; font-size: 16px; line-height: 23px; color: #171a19; }
+  .wroute small { font-weight: 500; font-size: 12px; line-height: 19px; color: #6b7370; }
+  .wname { height: 52px; background: #f2f2f7; border-radius: 12px; padding: 0 16px; display: flex; align-items: center; gap: 8px; }
+  .wname input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-family: var(--wanted); font-weight: 500; font-size: 13px; line-height: 20px; color: #171a19; }
+  .wname input::placeholder, .wintro textarea::placeholder { color: #aeaeb2; }
+  .wname small, .wintro small { font-weight: 500; font-size: 12px; line-height: 17px; color: #aeaeb2; }
+  .wtags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wtag { padding: 6px 10px; border-radius: 50px; background: #fff; border: 1px solid #e5e5ea; font-family: var(--wanted); font-weight: 600; font-size: 12px; line-height: 18px; color: #8e8e93; white-space: nowrap; }
+  .wtag.on { background: #d8f4ea; border-color: #d8f4ea; color: #22b38a; }
+  .wintro { height: 152px; background: #f2f2f7; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+  .wintro textarea { flex: 1; resize: none; border: 0; outline: none; background: none; font-family: var(--wanted); font-weight: 500; font-size: 13px; line-height: 22px; color: #171a19; }
+  .wintro small { text-align: right; }
+  .wphotos { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .wphotos img.thumb { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex: none; }
+  .wadd { width: 72px; height: 72px; border-radius: 12px; background: #f2f2f6; padding: 10px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: none; font-family: var(--wanted); font-weight: 500; font-size: 12px; line-height: 17px; color: #6b7370; }
+  .wsec .hint { font-weight: 400; font-size: 13px; line-height: 19px; color: #8e8e93; white-space: nowrap; }
+  .wfoot { position: absolute; left: 0; top: 764px; width: 402px; height: 110px; background: #fff; padding: 12px 20px 46px; border-top: 1px solid #eff2f0; }
+  .wshare { width: 100%; height: 52px; border-radius: 12px; background: #55d1a5; font-family: var(--wanted); font-weight: 600; font-size: 15px; line-height: 22px; color: #fff; }
+  .wfoot .bar { position: absolute; left: 134px; top: 95px; width: 134px; height: 5px; border-radius: 3px; background: #171a19; }
+  .toast { position: absolute; left: 50%; bottom: 130px; transform: translateX(-50%) translateY(10px); z-index: 50; background: rgba(20,20,22,.88); color: #fff; font-size: 13px; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: all .25s; white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<script>
+  /* 온보딩 → 홈: 페이지를 바꾸지 않고, 온보딩을 이 화면 위에 띄웠다가 마지막에 서서히 사라지게 해서
+     하얀 화면 깜빡임 없이 바로 홈이 보이게 함.
+     (이 탭에서 이미 온보딩을 마쳤거나 주소에 ?skip / ?edit=1 이 있으면 바로 홈) */
+  (function () {
+    var need = true;
+    try { need = !/[?&](skip|edit)\b/.test(location.search) && sessionStorage.getItem('routi.obDone') !== '1'; } catch (e) {}
+    if (!need) return;
+    document.write('<style>html.ob-wait #home{opacity:0} #home.ob-in{transition:opacity .9s ease}</style>');
+    document.documentElement.classList.add('ob-wait'); // 온보딩 동안 홈은 숨겨 둠
+    document.write('<iframe id="obFrame" src="onboarding.html" title="온보딩" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#e9ecea"></iframe>');
+    var f = document.getElementById('obFrame');
+    f.addEventListener('load', function () { try { f.contentWindow.focus(); } catch (e) {} });
+    addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'routi:obDone' || !f.parentNode) return;
+      try { sessionStorage.setItem('routi.obDone', '1'); } catch (er) {}
+      // 온보딩을 걷어내면 같은 폰 틀 안이 하얀 상태 → 홈 화면이 서서히 나타남(페이드 인)
+      var home = document.getElementById('home');
+      f.remove(); window.focus();
+      home.classList.add('ob-in');
+      void home.offsetWidth; // 숨긴 상태를 먼저 그린 뒤
+      setTimeout(function () { document.documentElement.classList.remove('ob-wait'); }, 30); // 투명 → 보이게 전환
+      setTimeout(function () { home.classList.remove('ob-in'); }, 1000);
+    });
+  })();
+</script>
+<div class="phone" id="phone">
+  <div class="statusbar"><img src="assets/icons/statusbar.svg" width="402" height="62" alt=""></div>
+
+  <!-- 1. Home -->
+  <section class="screen active" id="home">
+    <img class="glow" src="assets/icons/glow.svg" alt="">
+    <p class="abs cx hello">반가워요, <b id="userName">이유림</b>님<br>오늘은 어떤 길로 가볼까요?</p>
+    <img class="abs hero" data-routi src="assets/routi.png" alt="루티">
+    <form class="chatbar" id="homeForm">
+      <input class="field" id="homeIn" autocomplete="off" placeholder="‘그늘이 있는 길로 가고 싶어.’">
+      <button type="submit" class="ibtn" aria-label="보내기"><img src="assets/icons/send.svg" width="16" height="16" alt=""></button>
+      <button type="button" class="ibtn mint" aria-label="음성 입력" data-mic="homeIn"><img src="assets/icons/mic.svg" width="24" height="24" alt=""></button>
+    </form>
+    <nav class="tabbar">
+      <button class="tab on" data-k="home" style="left:0"><img src="assets/icons/nav-home-on.svg" width="24" height="24" alt=""><span>홈</span></button>
+      <button class="tab" data-k="explore" style="left:100.5px"><img src="assets/icons/nav-explore.svg" width="24" height="24" alt=""><span>탐색</span></button>
+      <button class="tab" data-k="community" style="left:201px"><img src="assets/icons/nav-community.svg" width="24" height="24" alt=""><span>커뮤니티</span></button>
+      <button class="tab" data-k="my" style="left:301.5px"><img src="assets/icons/nav-my.svg" width="24" height="24" alt=""><span>마이</span></button>
+    </nav>
+  </section>
+
+  <!-- 2. route 1 : 루트 찾기 채팅 -->
+  <section class="screen" id="route1">
+    <div class="topnav">
+      <button data-go="home" aria-label="뒤로"><img src="assets/icons/back.svg" width="24" height="24" alt=""></button>
+      <h1>루트 찾기</h1><span style="width:24px"></span>
+    </div>
+    <div class="chat" id="chat"></div>
+    <form class="chatbar" id="chatForm">
+      <input class="field" id="chatIn" autocomplete="off" placeholder="‘그늘이 있는 길로 가고 싶어.’">
+      <button type="submit" class="ibtn" aria-label="보내기"><img src="assets/icons/send.svg" width="16" height="16" alt=""></button>
+      <button type="button" class="ibtn mint" aria-label="음성 입력" data-mic="chatIn"><img src="assets/icons/mic.svg" width="24" height="24" alt=""></button>
+    </form>
+  </section>
+
+  <!-- 3. route 2 : 추천 경로 + 카카오맵 -->
+  <section class="screen" id="route2">
+    <div class="map" id="map2"></div>
+    <div class="rcard">
+      <div class="od">
+        <img src="assets/icons/swap.svg" width="20" height="20" alt="">
+        <div class="rows">
+          <div class="row"><span class="place" style="color:#666972"><img class="dot6" src="assets/icons/dot-start.svg" alt=""><span class="startName"></span></span>
+            <button data-go="route1" aria-label="닫기"><img src="assets/icons/close.svg" width="24" height="24" alt=""></button></div>
+          <hr>
+          <div class="row"><span class="place"><img class="dot6" src="assets/icons/dot-end.svg" alt=""><span class="destName"></span></span>
+            <img src="assets/icons/meatballs.svg" width="24" height="24" alt=""></div>
+        </div>
+      </div>
+      <div class="modes">
+        <img src="assets/icons/bus.svg" width="24" height="24" alt="">
+        <img src="assets/icons/car.svg" width="23.04" height="23.04" alt="">
+        <span class="mode-walk"><img src="assets/icons/walk-white.svg" width="24" height="24" alt=""><span id="walkMin">38분</span></span>
+        <img src="assets/icons/bike.svg" width="24" height="24" alt="">
+      </div>
+    </div>
+    <div class="edit-panel" id="editPanel">
+      <b>경로 편집 모드</b> · 지도를 누르면 고른 길에 경유지가 추가돼요.
+      <div class="btns" id="editKeys"></div>
+      <div class="btns"><button id="edUndo">되돌리기</button><button id="edClear">전부 지우기</button><button id="edCopy">좌표 복사</button></div>
+      <textarea id="edOut" readonly></textarea>
+    </div>
+    <div class="cards">
+      <div class="card c1 sel" data-pick="rec" data-min="25분">
+        <div><p class="k">추천</p><p class="min" id="recMin">25분</p></div>
+        <div class="body"><div class="tags" id="recTags"><span class="tag grad">산책길</span><span class="tag line">그늘길</span><span class="tag line">경의선숲길</span></div>
+        <p class="desc" id="recDesc">일몰의 여유를 느끼기 좋은 공원 산책길을<br>추천드려요.</p></div>
+      </div>
+      <div class="card c2" data-pick="short" data-min="20분">
+        <div><p class="k">최단 시간</p><p class="min">20분</p></div>
+        <div class="body"><div class="tags"><span class="tag dark">도보</span><span class="tag line">지름길</span><span class="tag line">최단 거리</span></div>
+        <p class="desc">짧은 거리지만, 그늘을 따라 한적한 공원을<br>걸을 수 있어요.</p></div>
+      </div>
+      <div class="card c3" data-pick="walk" data-min="22분">
+        <div><p class="k">큰길 우선</p><p class="min">22분</p></div>
+        <div class="body"><div class="tags"><span class="tag line">큰 길</span><span class="tag line">대로변</span></div>
+        <p class="desc">큰 길 위주로 이동하는 경로로, 안전하고 편안하게 걸어보세요.</p></div>
+      </div>
+    </div>
+    <button class="start-btn" id="startNav">안내 시작</button>
+  </section>
+
+  <!-- 4. route 3 : 실제 안내 -->
+  <section class="screen" id="route3">
+    <div class="map" id="map3"></div>
+    <div class="ncard">
+      <div class="turn">
+        <div class="left"><div class="circle"></div><span class="dist" id="turnDist">--</span></div>
+        <div class="right">
+          <p class="instr" id="turnText">경로를 불러오는 중</p>
+          <div class="mini">
+            <span class="p"><img class="dot6" src="assets/icons/dot-start.svg" alt=""><span class="startName"></span></span>
+            <img class="link" src="assets/icons/dotline.svg" width="6" height="13" alt="">
+            <span class="p"><img class="dot6" src="assets/icons/dot-end.svg" alt=""><span class="destName"></span></span>
+          </div>
+        </div>
+      </div>
+      <form class="navbar" onsubmit="return false">
+        <input class="field" placeholder="루티와 대화해요">
+        <button type="button" class="ibtn mint" aria-label="음성 입력"><img src="assets/icons/mic.svg" width="24" height="24" alt=""></button>
+      </form>
+    </div>
+    <img class="walker" src="assets/walk/routi_walk.gif" alt="">
+    <div class="say">같이 걸어요</div>
+    <img class="say-tail" src="assets/icons/bubble-tail.svg" width="22.256" height="13.756" alt="">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="info">
+        <div class="eta"><span id="remMin">--분</span><i></i><span id="remDist">--m</span></div>
+        <div class="arrive" id="arriveAt">도착 시간 계산 중</div>
+        <div class="progress-row">
+          <div class="track" id="track">
+            <img class="start-ic" src="assets/icons/walker-circle.svg" width="24" height="24" alt="">
+            <span class="line done" id="lineDone"></span>
+            <span class="line todo" id="lineTodo"></span>
+            <img class="knob" id="knob" src="assets/icons/knob.svg" width="29" height="29" alt="">
+          </div>
+          <img src="assets/icons/menu.svg" width="24" height="24" alt="">
+        </div>
+      </div>
+    </div>
+    <!-- 5. route 4 : 도착 팝업 -->
+    <div class="dim" id="arrive">
+      <div class="modal">
+        <h2>목적지에 도착했어요!</h2>
+        <img class="hi" src="assets/walk/routi_hi.gif" alt="">
+        <button class="x" id="mClose" aria-label="닫기"><img src="assets/icons/close-black.svg" width="24" height="24" alt=""></button>
+        <div class="bottom">
+          <p class="q">경로가 만족스러우셨나요?</p>
+          <div class="row2"><button class="ghost" id="mEnd">안내 종료하기</button><button class="solid" id="mSave">경로 저장하기</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 경로 저장하기 -->
+
+  <!-- ============ 마이페이지 (피그마 807:2067) — 1173px 높이 화면을 402×874 안에서 스크롤 ============ -->
+  <section class="screen" id="my">
+    <div class="myscroll">
+      <div class="mycontent">
+        <div class="myhead">
+          <span class="gap"></span>
+          <div class="who"><span class="ava"></span><span class="nm">이유림</span></div>
+          <img class="gear" src="assets/my/my-setting.svg" alt="설정">
+        </div>
+        <div class="mychar">
+          <div class="bubble"><img src="assets/my/my-bubble.svg" alt=""><p>유림은 <em>등하교 지름길</em>을 가장 많이 걸었어.<br>다음 추천에도 반영해둘게!</p></div>
+          <div class="routi"><img src="assets/my/my-routi.png" alt="루티"></div>
+          <button class="typebtn" type="button">걷기 유형 바꾸기</button>
+        </div>
+        <div class="myroutes">
+          <div class="ttl"><img src="assets/my/my-pin.svg?v=2" width="24" height="23" alt=""><span>나의 루트</span></div>
+          <div class="search"><img src="assets/my/my-search.svg" width="20" height="20" alt=""><input placeholder="검색"></div>
+          <div class="sort"><span>최신순</span><img src="assets/my/my-chevron.svg" width="19.2" height="19.2" alt=""></div>
+          <div class="grid">
+          <div class="mroute"><div class="clip"><img src="assets/my/my-r1.png" style="left:-8.03px;top:-4.72px;width:206px;height:132px" alt=""><i style="background-image:linear-gradient(0.1786deg, #fff 11.82%, rgba(255,255,255,.76) 21.199%, rgba(255,255,255,.25) 41.826%, rgba(255,255,255,0) 90.856%)"></i></div><div class="txt"><p class="t" id="mySaved">등하교 지름길</p><p class="s">25분 ∙ 15번 걸었어요</p></div></div>
+          <div class="mroute"><div class="clip"><b style="left:-0.03px;top:-0.22px;width:162px;height:93px"><img src="assets/my/my-r2.png" style="left:-0.22%;top:0;width:100.44%;height:121.51%" alt=""><i style="left:0;top:0;width:100%;height:100%;background-image:linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 32.212%, rgba(255,255,255,.25) 59.135%, rgba(255,255,255,.76) 80.769%, #fff 92.308%)"></i></b></div><div class="txt"><p class="t">집까지 빠르게</p><p class="s">15분 ∙ 19번 걸었어요</p></div></div>
+          <div class="mroute"><div class="clip"><img src="assets/my/my-r3.png" style="left:-0.03px;top:-0.22px;width:171px;height:106px" alt=""><i style="background-image:linear-gradient(0.1786deg, #fff 11.82%, rgba(255,255,255,.76) 31.691%, rgba(255,255,255,.25) 46.169%, rgba(255,255,255,0) 90.856%)"></i></div><div class="txt"><p class="t">안전한 길</p><p class="s">22분 ∙ 8번 걸었어요</p></div></div>
+          <div class="mroute"><div class="clip"><img src="assets/my/my-r4.png" style="left:-0.43px;top:-0.22px;width:203.8px;height:128px" alt=""><i style="background-image:linear-gradient(0.1786deg, #fff 11.82%, rgba(255,255,255,.76) 26.925%, rgba(255,255,255,.25) 44.751%, rgba(255,255,255,0) 90.856%)"></i></div><div class="txt"><p class="t">마트 들렸다가 가는 길</p><p class="s">35분 ∙ 4번 걸었어요</p></div></div>
+          <div class="mroute"><div class="clip"><img src="assets/my/my-r5.png" style="left:-0.03px;top:-3.72px;width:181px;height:133.145px" alt=""><i style="background-image:linear-gradient(0.1786deg, #fff 11.82%, rgba(255,255,255,.76) 24.204%, rgba(255,255,255,.25) 50.325%, rgba(255,255,255,0) 90.856%)"></i></div><div class="txt"><p class="t">경의숲길 산책</p><p class="s">25분 ∙ 10번 걸었어요</p></div></div>
+          <div class="mroute"><div class="clip"><img src="assets/my/my-unsplash.png" style="left:-15.03px;top:-85.22px;width:192px;height:240px" alt=""><img src="assets/my/my-r6.png" style="left:-56.03px;top:-18.72px;width:278px;height:149.902px" alt=""><i style="background-image:linear-gradient(0.1786deg, #fff 11.82%, rgba(255,255,255,.76) 31.691%, rgba(255,255,255,.25) 46.169%, rgba(255,255,255,0) 90.856%)"></i></div><div class="txt"><p class="t">빵집</p><p class="s">23분 ∙ 5번 걸었어요</p></div></div>
+          <div class="mroute"><div class="clip"><img src="assets/my/my-unsplash.png" style="left:-15.03px;top:-85.22px;width:192px;height:240px" alt=""><img src="assets/my/my-r7.png" style="left:-0.23px;top:-0.22px;width:172.469px;height:106px" alt=""><i style="background-image:linear-gradient(0.1786deg, #fff 11.82%, rgba(255,255,255,.76) 24.833%, rgba(255,255,255,.25) 51.554%, rgba(255,255,255,0) 90.856%)"></i></div><div class="txt"><p class="t">지하철 역</p><p class="s">25분 ∙ 15번 걸었어요</p></div></div>
+          <div class="mroute"><div class="clip"><img src="assets/my/my-r8.png" style="left:-26.03px;top:-14.22px;width:218px;height:142px" alt=""><i style="background-image:linear-gradient(0.1786deg, #fff 11.82%, rgba(255,255,255,.76) 32.214%, rgba(255,255,255,.25) 55.28%, rgba(255,255,255,0) 90.856%)"></i></div><div class="txt"><p class="t">상수에서 연남까지</p><p class="s">40분 ∙ 4번 걸었어요</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-k="home" style="left:0"><img src="assets/icons/nav-home.svg" width="24" height="24" alt=""><span>홈</span></button>
+      <button class="tab" data-k="explore" style="left:100.5px"><img src="assets/icons/nav-explore.svg" width="24" height="24" alt=""><span>탐색</span></button>
+      <button class="tab" data-k="community" style="left:201px"><img src="assets/icons/nav-community.svg" width="24" height="24" alt=""><span>커뮤니티</span></button>
+      <button class="tab on" data-k="my" style="left:301.5px"><img src="assets/icons/nav-my-on.svg" width="24" height="24" alt=""><span>마이</span></button>
+    </nav>
+  </section>
+
+  <!-- ============ 걷기 유형 바꾸기 / 캐릭터 선택 (피그마 735:4479) ============ -->
+  <section class="screen" id="chsel">
+    <img class="chglow" src="assets/my/ch-ellipse.svg" alt="">
+    <div class="chhead"><button class="back" id="chBack" type="button" aria-label="뒤로"><img src="assets/my/ch-back.svg" width="16" height="16" alt=""></button><p>걷기 유형 바꾸기</p><span class="gap"></span></div>
+    <p class="chtitle">사용자님의 평소 걷기 패턴에 기반하여<br>걷기 유형을 추천드려요</p>
+    <div class="chgrid">
+      <button class="chcard on" data-ch="routi" type="button"><span class="pic"><img src="assets/my/my-routi.png" style="left:-0.14%;top:0;width:101.01%;height:100%" alt=""></span><span class="txt"><b>루티</b><small>편하게 걷는 게 좋아요</small></span></button>
+      <button class="chcard" data-ch="paengi" type="button"><span class="pic"><img src="assets/my/ch-paengi.png" style="left:3.18%;top:8.05%;width:94.34%;height:86.01%" alt=""></span><span class="txt"><b>팽이</b><small>천천히 걷는 게 좋아요</small></span></button>
+      <button class="chcard" data-ch="bani" type="button"><span class="pic"><img src="assets/my/ch-bani.png" style="left:10.81%;top:-0.22%;width:78.39%;height:104.56%" alt=""></span><span class="txt"><b>바니</b><small>빠른 지름길이 좋아요</small></span></button>
+      <button class="chcard" data-ch="dungi" type="button"><span class="pic"><img src="assets/my/ch-dungi.png" style="left:10.81%;top:-0.22%;width:78.39%;height:104.56%" alt=""></span><span class="txt"><b>둥이</b><small>새로운 곳이 좋아요</small></span></button>
+    </div>
+    <p class="chnote">언제든지 설정에서 유형을 바꿀 수 있어요</p>
+    <nav class="tabbar">
+      <button class="tab" data-k="home" style="left:0"><img src="assets/icons/nav-home.svg" width="24" height="24" alt=""><span>홈</span></button>
+      <button class="tab" data-k="explore" style="left:100.5px"><img src="assets/icons/nav-explore.svg" width="24" height="24" alt=""><span>탐색</span></button>
+      <button class="tab" data-k="community" style="left:201px"><img src="assets/icons/nav-community.svg" width="24" height="24" alt=""><span>커뮤니티</span></button>
+      <button class="tab on" data-k="my" style="left:301.5px"><img src="assets/icons/nav-my-on.svg" width="24" height="24" alt=""><span>마이</span></button>
+    </nav>
+  </section>
+
+  <!-- ============ 커뮤니티 (피그마 771:3116) ============ -->
+  <section class="screen" id="community">
+    <div class="cscroll dragscroll">
+      <div class="csearch"><button class="bar" id="cSearchBar" type="button"><img src="assets/cm/search.svg" width="20" height="20" alt=""><span>어떤 길을 찾고 있나요?</span></button></div>
+      <div class="ccol">
+        <div class="cblock">
+          <div><p class="h">우리 동네 커뮤니티</p>
+            <div class="chips" id="cChips"><button class="chip on">전체</button><button class="chip">붕어빵</button><button class="chip">동네 산책</button><button class="chip">벤치</button><button class="chip">한강 산책</button></div></div>
+          <div class="cbanner"><span class="r"><img src="assets/cm/routi.png" alt=""></span><p>우리 동네에서 인기 많은 길이예요!</p></div>
+        </div>
+        <div class="clist">
+          <div class="lhead"><p class="h">이웃이 추천한 길</p><span class="sort">인기순<img src="assets/cm/sort.svg" width="16" height="16" alt=""></span></div>
+          <div class="ccard"><div class="pics"><b style="left:-1px;top:-1px;width:362px;height:210px"><img class="cov" src="assets/cm/1a.png" alt=""><i class="g"></i></b><b style="left:-1px;top:-3px;width:369px;height:214px"><b class="in"><img src="assets/cm/1b.png" style="left:0.06%;top:-129.78%;width:100%;height:229.84%" alt=""></b><img class="fill" src="assets/cm/1c.png" alt=""><i class="g"></i></b></div>
+            <div class="info"><span class="ctag">한강 산책</span><p class="ct">상수에서 연남까지 걸어가기</p><p class="cm">41분 ∙ 3.1km</p><span class="dv"></span>
+              <div class="row"><span class="who">모르는개산책 ∙ 상수동</span><button class="like" type="button" aria-label="좋아요"><img src="assets/cm/heart.svg" width="17" height="17" alt="">254</button></div></div></div>
+          <div class="ccard"><div class="pics"><b style="left:-1px;top:-1px;width:362px;height:210px"><img class="cov" src="assets/cm/1a.png" alt=""><i class="g"></i></b><b style="left:-1px;top:-3px;width:369px;height:214px"><b class="in"><img src="assets/cm/2.png" style="left:0.11%;top:-95.07%;width:100%;height:229.84%" alt=""></b><i class="g"></i></b></div>
+            <div class="info"><span class="ctag">등하교</span><p class="ct">비 안 맞고 홍문관에서 C동까지</p><p class="cm">15분 ∙ 1.2km</p><span class="dv"></span>
+              <div class="row"><span class="who">홍알앎 ∙ 상수동</span><button class="like" type="button" aria-label="좋아요"><img src="assets/cm/heart.svg" width="17" height="17" alt="">759</button></div></div></div>
+          <div class="ccard"><div class="pics"><b style="left:-1px;top:-3px;width:369px;height:214px"><img class="cov" src="assets/cm/3.png" alt=""><i class="g"></i></b></div>
+            <div class="info"><span class="ctag on">한강 산책</span><p class="ct">노을따라 걷는 한강 산책</p><p class="cm">35분 ∙ 3.7km</p><span class="dv"></span>
+              <div class="row"><span class="who">걷는하루 ∙ 망원동</span><button class="like on" type="button" aria-label="좋아요"><img src="assets/cm/heart-on.svg" width="17" height="17" alt="">126</button></div></div></div>
+          <div class="ccard"><div class="pics"><b style="left:-1px;top:-3px;width:369px;height:214px"><b class="in"><img src="assets/cm/4.png" style="left:0.07%;top:-111.32%;width:100%;height:229.84%" alt=""></b><i class="g"></i></b></div>
+            <div class="info"><span class="ctag">붕어빵</span><p class="ct">홍대 붕어빵 지도</p><p class="cm">32분 ∙ 3.1km</p><span class="dv"></span>
+              <div class="row"><span class="who">교통사고를세글자로 ∙ 상수동</span><button class="like" type="button" aria-label="좋아요"><img src="assets/cm/heart.svg" width="17" height="17" alt="">3,124</button></div></div></div>
+        </div>
+      </div>
+    </div>
+    <button class="cfab" id="cWrite" type="button" aria-label="글쓰기"><img src="assets/cm/pencil.svg" width="28" height="28" alt=""></button>
+    <nav class="tabbar">
+      <button class="tab" data-k="home" style="left:0px"><img src="assets/icons/nav-home.svg" width="24" height="24" alt=""><span>홈</span></button>
+      <button class="tab" data-k="explore" style="left:100.5px"><img src="assets/icons/nav-explore.svg" width="24" height="24" alt=""><span>탐색</span></button>
+      <button class="tab on" data-k="community" style="left:201px"><img src="assets/icons/nav-community-on.svg" width="24" height="24" alt=""><span>커뮤니티</span></button>
+      <button class="tab" data-k="my" style="left:301.5px"><img src="assets/icons/nav-my.svg" width="24" height="24" alt=""><span>마이</span></button>
+    </nav>
+  </section>
+
+  <!-- ============ 검색 · 지역 선택 (피그마 723:3952 / 검색 입력 723:4007) ============ -->
+  <section class="screen" id="search">
+    <div class="shead"><button class="back" id="sBack" type="button" aria-label="뒤로"><img src="assets/cm/back.svg" width="21" height="18.5" alt=""></button><p>지역 선택</p><span class="gap"></span></div>
+    <div class="sbody" id="sBody">
+      <div class="sgroup">
+        <label class="sbar"><img src="assets/my/my-search.svg" width="20" height="20" alt=""><input id="sInput" placeholder="지역을 검색해 보세요" autocomplete="off"><button class="clr" id="sClear" type="button" aria-label="지우기"><img src="assets/cm/x-clear.svg" width="20" height="20" alt=""></button></label>
+        <p class="hint">동네 이름·지하철역·장소명으로 찾아보세요</p>
+      </div>
+      <div class="sdefault">
+        <div class="sec gap12"><p class="h">내 동네</p><button class="ritem my" type="button"><span class="pinbg"><img src="assets/cm/pin-on.svg" width="20" height="20" alt=""></span><span class="nm"><b>상수동</b><small>서울특별시 마포구</small></span><span class="mylab">내 동네</span><img src="assets/cm/chev.svg" width="16" height="16" alt=""></button></div>
+        <div class="sec gap8"><p class="h">최근 둘러본 지역</p><div class="rlist"><button class="ritem" type="button"><span class="pinbg"><img src="assets/cm/pin.svg" width="20" height="20" alt=""></span><span class="nm"><b>성수동</b><small>서울특별시 성동구</small></span><img src="assets/cm/chev.svg" width="16" height="16" alt=""></button><i></i><button class="ritem" type="button"><span class="pinbg"><img src="assets/cm/pin.svg" width="20" height="20" alt=""></span><span class="nm"><b>여의도</b><small>서울특별시 영등포구</small></span><img src="assets/cm/chev.svg" width="16" height="16" alt=""></button><i></i><button class="ritem" type="button"><span class="pinbg"><img src="assets/cm/pin.svg" width="20" height="20" alt=""></span><span class="nm"><b>연남동</b><small>서울특별시 마포구</small></span><img src="assets/cm/chev.svg" width="16" height="16" alt=""></button></div></div>
+        <div class="sec gap12"><p class="h">이런 동네는 어때요?</p><div class="schips"><button class="chip">서울숲</button><button class="chip">한강공원</button><button class="chip">북촌</button><button class="chip">서촌</button></div></div>
+      </div>
+      <div class="sresult"><div class="sec gap8"><p class="h">검색 결과</p><div class="rlist" id="sList"></div></div></div>
+    </div>
+    <nav class="tabbar">
+      <button class="tab" data-k="home" style="left:0px"><img src="assets/icons/nav-home.svg" width="24" height="24" alt=""><span>홈</span></button>
+      <button class="tab" data-k="explore" style="left:100.5px"><img src="assets/icons/nav-explore.svg" width="24" height="24" alt=""><span>탐색</span></button>
+      <button class="tab on" data-k="community" style="left:201px"><img src="assets/icons/nav-community-on.svg" width="24" height="24" alt=""><span>커뮤니티</span></button>
+      <button class="tab" data-k="my" style="left:301.5px"><img src="assets/icons/nav-my.svg" width="24" height="24" alt=""><span>마이</span></button>
+    </nav>
+  </section>
+
+  <!-- ============ 커뮤니티 글 작성 · 나만의 길 공유하기 (피그마 771:3376) ============ -->
+  <section class="screen" id="cwrite">
+    <div class="whead"><button class="x" id="wClose" type="button" aria-label="닫기"><img src="assets/cm/x.svg" width="24" height="24" alt=""></button><p>나만의 길 공유하기</p><button class="reg" id="wReg" type="button">등록</button></div>
+    <div class="wscroll dragscroll">
+      <div class="wform">
+        <div class="wsec"><p class="h">어떤 길을 공유할까요?</p>
+          <button class="wroute" type="button"><span class="ic"><img src="assets/cm/map.svg" width="22" height="22" alt=""></span><span class="nm"><b>망원 한강공원 산책길</b><small>41분 · 3.1km</small></span><img src="assets/cm/wr-chev.svg" width="16" height="16" alt=""></button></div>
+        <div class="wsec"><p class="h">이 길에 이름을 지어주세요</p>
+          <label class="wname"><input id="wName" maxlength="40" placeholder="예: 노을이 예쁜 망원 한강 산책길"><small id="wNameCnt">0/40</small></label></div>
+        <div class="wsec"><div class="hrow"><p class="h">어떤 매력이 있는 길인가요?</p><small id="wTagCnt">0/3</small></div>
+          <div class="wtags"><button class="wtag" type="button">#한강산책</button><button class="wtag" type="button">#풍경이좋은</button><button class="wtag" type="button">#조용한길</button><button class="wtag" type="button">#산책하기좋은길</button><button class="wtag" type="button">#계단없는길</button><button class="wtag" type="button">#카페경유</button></div></div>
+        <div class="wsec"><p class="h">이 길을 소개해주세요</p>
+          <label class="wintro"><textarea id="wIntro" maxlength="500" placeholder="이 길을 추천하는 이유나 특별한 장소를 알려주세요."></textarea><small id="wIntroCnt">0/500</small></label></div>
+        <div class="wsec"><div class="hrow"><p class="h">사진을 추가해볼까요?</p><small>선택</small></div>
+          <div class="wphotos" id="wPhotos"><button class="wadd" id="wAdd" type="button"><img src="assets/cm/camera.svg" width="24" height="24" alt=""><span id="wPhotoCnt">0/5</span></button></div>
+          <input type="file" id="wPhotoIn" accept="image/*" multiple hidden>
+          <p class="hint">사진은 최대 5장까지 추가할 수 있어요</p></div>
+      </div>
+    </div>
+    <div class="wfoot"><button class="wshare" id="wShare" type="button">루트 공유하기</button><span class="bar"></span></div>
+  </section>
+  <section class="screen" id="save">
+    <div class="topnav">
+      <button id="saveBack" aria-label="뒤로"><img src="assets/icons/back.svg" width="24" height="24" alt=""></button>
+      <h1>경로 저장하기</h1><span style="width:24px"></span>
+    </div>
+    <div class="form">
+      <div class="sec">
+        <div class="head"><p>이 길에 이름을 지어주세요</p></div>
+        <label class="name-box"><input id="routeName" maxlength="40" placeholder="예: 노을이 예쁜 망원 한강 산책길"><small id="nameCount">0/40</small></label>
+      </div>
+      <div class="sec">
+        <div class="head"><p>어떤 매력이 있는 길인가요?</p><small id="tagCount">0/3</small></div>
+        <div class="htags" id="htags">
+          <button class="htag">#한강산책</button><button class="htag">#풍경이좋은</button><button class="htag">#산책하기 좋은길</button>
+          <button class="htag">#계단없는길</button><button class="htag">#조용한길</button><button class="htag">#카페경유</button>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="head"><p>사진을 추가해볼까요?</p><small class="light">선택</small></div>
+        <div class="photos" id="photos">
+          <button class="photo-add" id="photoAdd"><img src="assets/icons/camera.svg" width="24" height="24" alt=""><span id="photoCount">0/5</span></button>
+        </div>
+        <input type="file" id="photoIn" accept="image/*" multiple hidden>
+        <p class="note">사진은 최대 5장까지 추가할 수 있어요</p>
+      </div>
+    </div>
+    <div class="save-bar"><button id="saveRoute">경로 저장하기</button><span class="home-ind"></span></div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>document.write('<script src="routes.js?v=' + Date.now() + '"><\/script>');</script> <!-- 매번 최신 routes.js를 불러오기 (브라우저 캐시 방지) -->
+<script>
+/* =========================================================
+   설정
+   ========================================================= */
+const CONFIG = {
+  KAKAO_JS_KEY: '29e115cde07bddaf73196c1f8c9f2a5f', // 카카오 디벨로퍼스 > 플랫폼 키 > JavaScript 키
+  USER_NAME: '이유림', // 사용자 이름 고정
+  WALK_M_PER_MIN: 67,            // 보통 걸음(시속 약 4km) — 남은 시간 계산용
+  START: window.ROUTI.START,     // 출발지·목적지는 routes.js 에서 관리
+  DEST:  window.ROUTI.DEST,
+  ARRIVE_RADIUS_M: 25,           // 이 거리 안이면 도착
+  OFF_ROUTE_M: 300,              // GPS 위치가 경로에서 이보다 멀거나 권한이 없으면 '루트 따라 이동'으로 대체
+  SNAP_M: 25,                    // 경로 25m 안이면 점을 경로 선 위에 붙여 GPS 흔들림 제거
+  SIM_SPEED_MPS: 10,             // 대체 이동 속도(초당 m). 작을수록 천천히
+  LOADING_MS: 1500,              // 추천 경로 확인하기 버튼 전 로딩 시간
+};
+
+/* 경로 4가지(나무가 많은 길·한적한 길·카페가 많은 길·최단 경로)는 routes.js 에 있어요.
+   route-editor.html 에서 경유지를 찍어 저장하면 여기에 바로 반영돼요. */
+const ROUTES = window.ROUTI.ROUTES;
+
+/* =========================================================
+   공통
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+let toastT;
+function toast(msg, ms = 2000) { if ($('#arrive').classList.contains('on')) return; /* 도착 팝업 위에는 안내 문구를 띄우지 않음 */ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function fit() { $('#phone').style.transform = `scale(${Math.min(1, (innerHeight - 24) / 874, (innerWidth - 16) / 402)})`; }
+addEventListener('resize', fit); fit();
+
+const ICON = (n, w = 12) => `<img src="assets/icons/${n}.svg" width="${w}" height="${w}" alt="">`;
+function routiAvatar() {
+  const a = el('<div class="avatar"></div>'); const img = new Image(); img.src = 'assets/routi.png'; img.alt = '';
+  img.onerror = () => { img.replaceWith(el('<div class="routi-blob"></div>')); }; a.appendChild(img); return a;
+}
+const fmtDist = (m) => (m < 1000 ? `${Math.max(0, Math.round(m))}m` : `${(m / 1000).toFixed(1)}km`);
+const fmtMin = (m) => `${Math.max(0, Math.ceil(m / CONFIG.WALK_M_PER_MIN))}분`;
+const fmtClock = (d) => { const h = d.getHours(); return `${h < 12 ? '오전' : '오후'} ${((h + 11) % 12) + 1}시 ${d.getMinutes()}분`; };
+
+/* 거리·방향 계산 */
+const RAD = Math.PI / 180;
+function dist(a, b) { const dLa = (b[0] - a[0]) * RAD, dLo = (b[1] - a[1]) * RAD; const s = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dLo / 2) ** 2; return 2 * 6371000 * Math.asin(Math.sqrt(s)); }
+function bearing(a, b) { const y = Math.sin((b[1] - a[1]) * RAD) * Math.cos(b[0] * RAD); const x = Math.cos(a[0] * RAD) * Math.sin(b[0] * RAD) - Math.sin(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.cos((b[1] - a[1]) * RAD); return (Math.atan2(y, x) / RAD + 360) % 360; }
+const buildPath = (k) => [[CONFIG.START.lat, CONFIG.START.lng], ...ROUTES[k].via, [CONFIG.DEST.lat, CONFIG.DEST.lng]];
+function analyze(path) {
+  const cum = [0]; for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + dist(path[i - 1], path[i]));
+  const turns = [];
+  for (let i = 1; i < path.length - 1; i++) { const d = ((bearing(path[i], path[i + 1]) - bearing(path[i - 1], path[i]) + 540) % 360) - 180; if (Math.abs(d) >= 35) turns.push({ at: cum[i], dir: d > 0 ? 'right' : 'left' }); }
+  return { path, cum, total: cum[cum.length - 1], turns };
+}
+function project(route, p) {
+  const kx = Math.cos(p[0] * RAD) * 111320, ky = 110540, xy = (q) => [(q[1] - p[1]) * kx, (q[0] - p[0]) * ky];
+  let best = { off: Infinity, along: 0 };
+  for (let i = 0; i < route.path.length - 1; i++) {
+    const A = xy(route.path[i]), B = xy(route.path[i + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, -(A[0] * dx + A[1] * dy) / L2)), off = Math.hypot(A[0] + t * dx, A[1] + t * dy);
+    if (off < best.off) best = { off, along: route.cum[i] + t * (route.cum[i + 1] - route.cum[i]) };
+  }
+  return best;
+}
+function pointAt(route, d) {
+  d = Math.max(0, Math.min(route.total, d)); let i = 0; while (i < route.cum.length - 2 && route.cum[i + 1] < d) i++;
+  const t = (d - route.cum[i]) / ((route.cum[i + 1] - route.cum[i]) || 1), a = route.path[i], b = route.path[i + 1];
+  return { pos: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], seg: i };
+}
+const lerpColor = (c1, c2, t) => { const h = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)); const a = h(c1), b = h(c2); return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * t).toString(16).padStart(2, '0')).join(''); };
+
+/* =========================================================
+   지도: 카카오맵 / 키·도메인 문제 시 간이 지도
+   ========================================================= */
+let KAKAO_OK = false;
+function loadKakao() {
+  return new Promise((resolve, reject) => {
+    const key = CONFIG.KAKAO_JS_KEY; if (!key) return reject(new Error('NO_KEY'));
+    const s = document.createElement('script');
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&libraries=services`;
+    s.onload = () => { try { kakao.maps.load(resolve); } catch (e) { reject(e); } };
+    s.onerror = () => reject(new Error('LOAD_FAIL')); document.head.appendChild(s);
+    setTimeout(() => reject(new Error('TIMEOUT')), 8000);
+  });
+}
+class KakaoView {
+  constructor(node) { this.node = node; this.map = new kakao.maps.Map(node, { center: this.ll([CONFIG.START.lat, CONFIG.START.lng]), level: 4 }); this.lines = []; this.ovs = {}; }
+  ll(p) { return new kakao.maps.LatLng(p[0], p[1]); }
+  setLines(lines) {
+    if (this.lines.length === lines.length) { // 바뀐 선만 다시 그려서 깜빡임·떨림 방지
+      lines.forEach((l, i) => { const key = JSON.stringify([l.path, l.color, l.weight]); if (this.lines[i]._k === key) return; this.lines[i]._k = key;
+        this.lines[i].setOptions({ path: l.path.map((p) => this.ll(p)), strokeWeight: l.weight, strokeColor: l.color, strokeOpacity: l.opacity ?? 1 }); });
+      return;
+    }
+    this.lines.forEach((l) => l.setMap(null));
+    this.lines = lines.map((l) => { const pl = new kakao.maps.Polyline({ path: l.path.map((p) => this.ll(p)), strokeWeight: l.weight, strokeColor: l.color, strokeOpacity: l.opacity ?? 1 }); pl.setMap(this.map); return pl; });
+  }
+  setOverlay(key, pos, node, xa = 0.5, ya = 1, z = 3) {
+    if (this.ovs[key]) { this.ovs[key].setPosition(this.ll(pos)); return; }
+    this.ovs[key] = new kakao.maps.CustomOverlay({ position: this.ll(pos), content: node, xAnchor: xa, yAnchor: ya, zIndex: z }); this.ovs[key].setMap(this.map);
+  }
+  fit(path, pad) { const b = new kakao.maps.LatLngBounds(); path.forEach((p) => b.extend(this.ll(p))); this.map.setBounds(b, pad.t, pad.r, pad.b, pad.l); }
+  relayout() { this.map.relayout(); }
+  lock() { this.map.setDraggable(false); this.map.setZoomable(false); }
+  // 내 위치가 화면의 (가로 가운데, 세로 y) 지점에 오도록 지도 중심을 옮김 — 길안내 창 아래 보이는 영역 기준
+  follow(pos, y) {
+    const proj = this.map.getProjection(), el = this.node;
+    const h = (el && el.clientHeight) || 874, p = proj.containerPointFromCoords(this.ll(pos));
+    const c = proj.coordsFromContainerPoint(new kakao.maps.Point(p.x, p.y - (y - h / 2)));
+    this.map.setCenter(c);
+  }
+  // 떨림 방지: 점이 목표 위치에서 35px 넘게 벗어났을 때만, 카카오맵의 부드러운 이동(panTo)으로 한 번에 옮김
+  followSmooth(pos, y, th = 35) {
+    if (this.panning) return;
+    const proj = this.map.getProjection(), w = this.node.clientWidth || 402, h = this.node.clientHeight || 874;
+    const p = proj.containerPointFromCoords(this.ll(pos)), dx = p.x - w / 2, dy = p.y - y;
+    if (Math.hypot(dx, dy) < th) return;
+    this.panning = true;
+    this.map.panTo(proj.coordsFromContainerPoint(new kakao.maps.Point(w / 2 + dx, h / 2 + dy)));
+    setTimeout(() => { this.panning = false; }, 600); // 이동 애니메이션이 끝난 뒤 다음 이동
+  }
+  zoomTo(pos, level, ms) { this.map.setLevel(level, { animate: { duration: ms }, anchor: this.ll(pos) }); }
+  onClick(cb) { kakao.maps.event.addListener(this.map, 'click', (e) => cb([e.latLng.getLat(), e.latLng.getLng()])); }
+}
+class SimpleView {
+  constructor(node) {
+    this.el = node; node.classList.add('fallback-map');
+    this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); node.appendChild(this.svg);
+    node.appendChild(el('<span class="fallback-note">간이 지도 · 카카오맵 키·도메인을 확인하면 실제 지도로 바뀌어요</span>'));
+    this.lines = []; this.ovs = {}; this.box = null; this.pad = { t: 40, r: 40, b: 40, l: 40 };
+    node.addEventListener('click', (e) => { if (!this.clickCb || !this.box) return; const r = node.getBoundingClientRect(), s = r.width / node.clientWidth; this.clickCb(this.unproj((e.clientX - r.left) / s, (e.clientY - r.top) / s)); });
+  }
+  fit(path, pad) { const la = path.map((p) => p[0]), lo = path.map((p) => p[1]); this.box = { a: Math.min(...la), A: Math.max(...la), o: Math.min(...lo), O: Math.max(...lo) }; this.pad = pad; this.render(); }
+  geom() { const w = this.el.clientWidth, h = this.el.clientHeight, b = this.box, p = this.pad, kx = Math.cos(((b.a + b.A) / 2) * RAD);
+    const sx = Math.max((b.O - b.o) * kx, 1e-5), sy = Math.max(b.A - b.a, 1e-5), s = Math.min((w - p.l - p.r) / sx, (h - p.t - p.b) / sy);
+    return { kx, s, ox: p.l + (w - p.l - p.r - sx * s) / 2, oy: p.t + (h - p.t - p.b - sy * s) / 2 }; }
+  proj(q) { const g = this.geom(), b = this.box; return [g.ox + (q[1] - b.o) * g.kx * g.s, g.oy + (b.A - q[0]) * g.s]; }
+  unproj(x, y) { const g = this.geom(), b = this.box; return [b.A - (y - g.oy) / g.s, b.o + (x - g.ox) / (g.kx * g.s)]; }
+  setLines(lines) { this.lines = lines; this.render(); }
+  setOverlay(key, pos, node, xa = 0.5, ya = 1, z = 3) { if (!this.ovs[key]) { const w = document.createElement('div'); w.className = 'ov'; w.style.zIndex = z; w.appendChild(node); this.el.appendChild(w); this.ovs[key] = { w, xa, ya }; } this.ovs[key].pos = pos; this.render(); }
+  render() {
+    if (!this.box || !this.el.clientWidth) return;
+    this.svg.innerHTML = this.lines.map((l) => `<polyline points="${l.path.map((q) => this.proj(q).join(',')).join(' ')}" fill="none" stroke="${l.color}" stroke-opacity="${l.opacity ?? 1}" stroke-width="${l.weight}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+    Object.values(this.ovs).forEach((o) => { if (!o.pos) return; const [x, y] = this.proj(o.pos); o.w.style.transform = `translate(${x}px, ${y}px) translate(${-o.xa * 100}%, ${-o.ya * 100}%)`; });
+  }
+  follow(pos, y) { const d = 0.0018, h = this.el.clientHeight || 874, k = (y - h / 2) / h * 2 * d; this.box = { a: pos[0] - d + k, A: pos[0] + d + k, o: pos[1] - d, O: pos[1] + d }; this.pad = { t: 0, r: 0, b: 0, l: 0 }; this.render(); }
+  zoomTo() {}
+  followSmooth(pos, y) { if (this._fp && Math.hypot(pos[0] - this._fp[0], pos[1] - this._fp[1]) < 0.0003) return; this._fp = pos; this.follow(pos, y); }
+  relayout() { this.render(); } lock() {} onClick(cb) { this.clickCb = cb; }
+}
+const makeMap = (node) => (KAKAO_OK ? new KakaoView(node) : new SimpleView(node));
+const PINS = { start: ['pin-start', 74, 84, 36.5, 59.8], end: ['pin-end', 92, 102, 45.4, 66.9] };
+function putPins(map, path) {
+  for (const [k, pos] of [['start', path[0]], ['end', path[path.length - 1]]]) {
+    const [n, w, h, ax, ay] = PINS[k];
+    map.setOverlay(k, pos, el(`<img class="pin" src="assets/icons/${n}.svg" width="${w}" height="${h}" alt="">`), ax / w, ay / h, 2);
+  }
+}
+
+/* =========================================================
+   화면 이동
+   ========================================================= */
+const state = { choice: null, pick: 'rec', waitReply: false, map2: null, map3: null, nav: null };
+// 지금 보여 줄 경로: '추천' 카드 → 채팅에서 고른 길, '최단 시간' 카드 → 최단 경로
+const routeKey = () => (state.pick === 'short' ? 'shortest' : state.pick === 'walk' ? 'walkonly' : state.choice);
+const EDIT = new URLSearchParams(location.search).has('edit');
+function go(id) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  $('#toast').classList.remove('on');
+  if (id !== 'route3') stopNav();
+  $('.statusbar').style.background = ['my', 'chsel', 'community'].includes(id) ? '#fafafb' : '#fff'; // 마이페이지 배경색에 맞춤
+  if (id === 'home' || id === 'my') setTab(id);
+  if (['community', 'search'].includes(id)) setTab('community');
+  if (id === 'route2') enterRoute2();
+  if (id === 'route3') enterRoute3();
+}
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+document.querySelectorAll('.startName').forEach((n) => (n.textContent = CONFIG.START.name));
+document.querySelectorAll('.destName').forEach((n) => (n.textContent = CONFIG.DEST.name));
+$('#userName').textContent = CONFIG.USER_NAME;
+$('.hero').addEventListener('error', function () { const b = el('<div class="abs routi-blob" style="left:100px;top:320px;width:200px;height:200px"></div>'); this.replaceWith(b); }, { once: true });
+// 하단 탭: 누른 탭이 선택 상태(채운 아이콘 · 초록 SemiBold)로 바뀜 — 피그마 '하단 내비게이션' 4 Variants
+function setTab(k) { // 모든 하단 탭바에서 k 탭을 선택 상태로
+  document.querySelectorAll('.tab').forEach((x) => {
+    const on = x.dataset.k === k, img = x.querySelector('img');
+    x.classList.toggle('on', on);
+    img.src = img.src.replace(/nav-(\w+?)(-on)?\.svg/, (m, n) => `nav-${n}${on ? '-on' : ''}.svg`);
+  });
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+  const k = t.dataset.k; setTab(k);
+  if (k === 'my') { go('my'); $('.myscroll').scrollTop = 0; } // 마이 → 마이페이지
+  else if (k === 'home') go('home');                           // 홈 → 홈 화면
+  else if (k === 'community') { go('community'); $('.cscroll').scrollTop = 0; } // 커뮤니티 → 커뮤니티 화면
+}));
+
+/* 음성 입력 (크롬 등 지원 브라우저) */
+document.querySelectorAll('[data-mic]').forEach((btn) => btn.addEventListener('click', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('이 브라우저는 음성 입력을 지원하지 않아요');
+  const input = document.getElementById(btn.dataset.mic), rec = new SR(); rec.lang = 'ko-KR';
+  btn.classList.add('listening');
+  rec.onresult = (e) => { input.value = e.results[0][0].transcript; input.form.requestSubmit(); };
+  rec.onend = () => btn.classList.remove('listening'); rec.onerror = () => btn.classList.remove('listening');
+  rec.start();
+}));
+
+/* =========================================================
+   1 → 2 : 채팅
+   ========================================================= */
+const chat = $('#chat');
+const scrollChat = () => chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+function addUser(text, icon) {
+  const n = el('<div class="u"></div>'); if (icon) n.appendChild(el(`<span class="ic">${ICON(icon)}</span>`));
+  n.appendChild(document.createTextNode(text)); chat.appendChild(n); scrollChat(); return n;
+}
+function addRouti(html, cls = '') {
+  const row = el(`<div class="r ${cls}"><div class="rbody"></div></div>`); row.prepend(routiAvatar());
+  if (typeof html === 'string') row.querySelector('.rbody').innerHTML = html; else row.querySelector('.rbody').appendChild(html);
+  chat.appendChild(row); scrollChat(); return row;
+}
+async function typing(ms) { const row = addRouti('<img class="dots" src="assets/icons/dots.svg" width="26" height="6" alt="">', 'cta-row'); await sleep(ms); row.remove(); }
+
+async function startChat(msg) {
+  state.choice = null; state.pick = 'rec'; state.waitReply = false; chat.innerHTML = ''; go('route1');
+  addUser(msg);
+  await typing(900);
+  const opts = Object.entries(ROUTES).filter(([, r]) => !r.hidden)
+    .map(([k, r]) => `<button class="opt" data-k="${k}"><span class="ic">${ICON(r.icon)}</span>${r.label}</button>`).join('');
+  const row = addRouti(`<div><p class="rt">오늘 퇴근길을 더 특별하게 만들어볼까요?</p><p class="rs">가고 싶은 길을 선택해주세요</p></div><div class="opts">${opts}</div>`);
+  row.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => pick(b, row)));
+}
+async function pick(btn, row) {
+  const box = row.querySelector('.opts'); if (box.classList.contains('locked')) return;
+  box.classList.add('locked'); btn.classList.add('picked'); state.choice = btn.dataset.k;
+  addUser(ROUTES[state.choice].label, ROUTES[state.choice].icon);
+  await typing(800);
+  addRouti('<p class="rt">좋아요! 혹시 더 원하는 게 있나요?</p>', 'inline');
+  state.waitReply = true; $('#chatIn').focus();
+}
+async function showCta() {
+  const row = addRouti('<img class="dots" src="assets/icons/dots.svg" width="26" height="6" alt="">', 'cta-row');
+  await sleep(CONFIG.LOADING_MS);
+  row.querySelector('.dots').style.animation = 'none';
+  const cta = el(`<button class="cta">추천 경로 확인하기 <img src="assets/icons/arrow-right.svg" width="24" height="24" alt=""></button>`);
+  cta.addEventListener('click', () => go('route2'));
+  row.querySelector('.rbody').appendChild(cta); scrollChat();
+}
+$('#homeForm').addEventListener('submit', (e) => {
+  e.preventDefault(); const v = $('#homeIn').value.trim() || $('#homeIn').placeholder.replace(/[‘’']/g, '');
+  $('#homeIn').value = ''; startChat(v);
+});
+$('#chatForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); const v = $('#chatIn').value.trim(); if (!v) return;
+  $('#chatIn').value = ''; addUser(v);
+  if (state.waitReply) { state.waitReply = false; return showCta(); }
+  if (!state.choice) { await typing(600); addRouti('<p class="rt">먼저 가고 싶은 길을 골라주세요!</p>', 'inline'); }
+});
+
+/* =========================================================
+   3 : 추천 경로 (카카오맵)
+   ========================================================= */
+function drawPreview() {
+  const path = buildPath(routeKey());
+  const lines = [{ path, color: '#ffffff', weight: 12, opacity: 0.95 }];
+  for (let i = 0; i < path.length - 1; i++) lines.push({ path: [path[i], path[i + 1]], color: lerpColor('#d3e396', '#55d1a5', i / Math.max(1, path.length - 2)), weight: 7 });
+  state.map2.setLines(lines); putPins(state.map2, path);
+  state.map2.fit(path, { t: 300, r: 60, b: 290, l: 60 });
+  if (EDIT) $('#edOut').value = JSON.stringify(ROUTES[routeKey()].via.map((p) => [+p[0].toFixed(6), +p[1].toFixed(6)]));
+}
+// 채팅에서 고른 길마다 '추천' 카드 내용 · 총 소요시간 (피그마 route 7 화면들)
+const REC_CARD = {
+  tree:  { min: 25, tags: ['산책길', '그늘길', '경의선숲길'], desc: '일몰의 여유를 느끼기 좋은 공원 산책길을<br>추천드려요.' },
+  quiet: { min: 26, tags: ['산책길', '골목길', '한적한 길'], desc: '일몰의 여유를 느끼기 좋은 공원 산책길을<br>추천드려요.' },
+  cafe:  { min: 32, tags: ['카페 거리', '골목길', '먹거리'], desc: '카페와 디저트 가게가 많은 거리로,<br>달콤한 간식과 함께 즐거움을 느껴보세요.' },
+};
+// 카드별 총 소요시간(분) — 최단 시간 20분, 큰길 우선 22분
+const pickMin = () => (state.pick === 'short' ? 20 : state.pick === 'walk' ? 22 : (REC_CARD[state.choice] || REC_CARD.tree).min);
+function fillRecCard() {
+  const c = REC_CARD[state.choice] || REC_CARD.tree;
+  $('#recMin').textContent = `${c.min}분`; $('.card[data-pick="rec"]').dataset.min = `${c.min}분`;
+  $('#recTags').innerHTML = c.tags.map((t, i) => `<span class="tag ${i ? 'line' : 'grad'}">${t}</span>`).join('');
+  $('#recDesc').innerHTML = c.desc;
+}
+function syncCards(scroll) {
+  document.querySelectorAll('.card[data-pick]').forEach((c) => c.classList.toggle('sel', c.dataset.pick === state.pick));
+  $('#walkMin').textContent = `${pickMin()}분`;
+  if (scroll) { // 고른 카드 쪽으로 하단 바를 넘겨서 보여 주기
+    const box = $('.cards'), card = $(`.card[data-pick="${state.pick}"]`);
+    box.scrollTo({ left: state.pick === 'rec' ? 0 : card.offsetLeft - 36, behavior: scroll === 'jump' ? 'auto' : 'smooth' });
+  }
+}
+document.querySelectorAll('.card[data-pick]').forEach((c) => c.addEventListener('click', () => {
+  if (state.pick === c.dataset.pick) return;
+  state.pick = c.dataset.pick; syncCards(true); if (EDIT) enterRoute2(); else drawPreview();
+}));
+function enterRoute2() {
+  if (!state.choice) state.choice = 'tree';
+  fillRecCard(); syncCards('jump');
+  if (!state.map2) { state.map2 = makeMap($('#map2')); if (EDIT) { $('#editPanel').classList.add('on'); state.map2.onClick((p) => { ROUTES[routeKey()].via.push(p); drawPreview(); }); } }
+  state.map2.relayout();
+  if (EDIT) { // 편집할 경로 고르기 (4가지 모두)
+    $('#editKeys').innerHTML = Object.entries(ROUTES).map(([k, r]) => `<button data-k="${k}" class="${k === routeKey() ? 'sel' : ''}">${r.label}</button>`).join('');
+    $('#editKeys').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.k === 'shortest') state.pick = 'short'; else if (b.dataset.k === 'walkonly') state.pick = 'walk'; else { state.choice = b.dataset.k; state.pick = 'rec'; } enterRoute2(); }));
+  }
+  drawPreview();
+}
+$('#edUndo').addEventListener('click', () => { ROUTES[routeKey()].via.pop(); drawPreview(); });
+$('#edClear').addEventListener('click', () => { ROUTES[routeKey()].via = []; drawPreview(); });
+$('#edCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#edOut').value); toast('좌표를 복사했어요'); } catch { $('#edOut').select(); toast('아래 칸을 직접 복사해 주세요'); } });
+$('#startNav').addEventListener('click', () => go('route3'));
+// 오른쪽 방향키: 어느 단계에서든 바로 목적지에 도착 → 도착 팝업 (피그마 route 4)
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' || e.repeat) return;
+  if (document.getElementById('obFrame')) return; // 온보딩이 떠 있는 동안은 동작 안 함
+  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) return; // 글자 입력 중에는 커서 이동으로 둠
+  if ($('#save').classList.contains('active')) return; // 경로 저장 화면에서는 동작 안 함
+  if (!$('#route3').classList.contains('active')) { if (!state.choice) state.choice = 'tree'; go('route3'); }
+  const nav = state.nav; if (!nav || nav.done) return;
+  const r = nav.route, end = r.path[r.path.length - 1];
+  nav.disp = end; nav.dispAlong = r.total;
+  state.map3.setOverlay('me', end, el('<div class="me"></div>'), 0.5, 0.5, 5);
+  if (nav.follow) state.map3.follow(end, nav.followY);
+  updateNav(end, r.total); // 남은 거리 0 → arrive()
+});
+
+/* =========================================================
+   4 : 실제 안내 — GPS(가능하면) / 아니면 루트를 따라 이동
+   지도는 루트 전체가 보이게 고정, 내 위치 점만 움직여서 흔들림 없음
+   ========================================================= */
+function enterRoute3() {
+  const route = analyze(buildPath(routeKey()));
+  state.nav = { totalMin: pickMin(), route, along: 0, disp: route.path[0], dispAlong: 0, mode: null, running: false, watchId: null, raf: null, done: false, lastHeavy: 0 };
+  if (!state.map3) { state.map3 = makeMap($('#map3')); } // 손가락·스크롤로 확대/이동 가능 (지도는 자동으로 따라가지 않아 흔들리지 않음)
+  state.map3.relayout(); putPins(state.map3, route.path);
+  state.map3.fit(route.path, { t: 250, r: 40, b: 170, l: 40 }); // 처음엔 전체 경로
+  // '안내 시작' → 출발지로 확대되며 화면이 출발지부터 보이고, 이후 이동에 맞춰 지도가 따라 움직임
+  const nav0 = state.nav, FOLLOW_Y = 505, FOLLOW_LEVEL = 3;
+  setTimeout(() => {
+    if (state.nav !== nav0) return;
+    state.map3.zoomTo(route.path[0], FOLLOW_LEVEL, 700);
+    setTimeout(() => { if (state.nav !== nav0) return; nav0.follow = true; state.map3.follow(nav0.disp, FOLLOW_Y); }, 750);
+  }, 400);
+  nav0.followY = FOLLOW_Y;
+  $('#arrive').classList.remove('on');
+  updateNav(route.path[0], 0);
+  startPositioning();
+}
+function startPositioning() {
+  const nav = state.nav;
+  if (!navigator.geolocation) return startSim('위치 기능을 쓸 수 없어 루트를 따라 이동하는 화면으로 보여 줄게요');
+  navigator.geolocation.getCurrentPosition((p) => {
+    if (state.nav !== nav) return;
+    if (project(nav.route, [p.coords.latitude, p.coords.longitude]).off > CONFIG.OFF_ROUTE_M) return startSim('지금 위치가 경로에서 멀어서 루트를 따라 이동하는 화면으로 보여 줄게요');
+    startLive();
+  }, () => { if (state.nav === nav) startSim('위치 권한이 없어 루트를 따라 이동하는 화면으로 보여 줄게요'); }, { enableHighAccuracy: true, timeout: 7000 });
+}
+function startLive() {
+  const nav = state.nav; stopLoops(); nav.mode = 'live';
+  nav.watchId = navigator.geolocation.watchPosition((p) => {
+    if (p.coords.accuracy > 60) return; // 오차 큰 값 버림
+    const raw = [p.coords.latitude, p.coords.longitude], pr = project(nav.route, raw);
+    let along = pr.along; if (along < nav.dispAlong && nav.dispAlong - along < 15) along = nav.dispAlong; // 제자리 흔들림 무시
+    nav.target = { pos: pr.off < CONFIG.SNAP_M ? pointAt(nav.route, along).pos : raw, along };
+  }, (err) => { if (err.code === 1 && state.nav === nav) startSim('위치 권한이 꺼져서 루트를 따라 이동하는 화면으로 보여 줄게요'); }, { enableHighAccuracy: true, maximumAge: 1000 });
+  startFrames();
+}
+function startSim(msg) { const nav = state.nav; stopLoops(); nav.mode = 'sim'; nav.running = true; if (msg) toast(msg, 2600); startFrames(); }
+function startFrames() {
+  const nav = state.nav, me = el('<div class="me"></div>'); let last = 0;
+  const frame = (ts) => {
+    if (state.nav !== nav || nav.done) return;
+    const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+    if (nav.mode === 'sim' && nav.running) { nav.dispAlong = Math.min(nav.route.total, nav.dispAlong + CONFIG.SIM_SPEED_MPS * dt); nav.disp = pointAt(nav.route, nav.dispAlong).pos; }
+    else if (nav.mode === 'live' && nav.target) { const k = 1 - Math.exp(-dt * 2.5); nav.disp = [nav.disp[0] + (nav.target.pos[0] - nav.disp[0]) * k, nav.disp[1] + (nav.target.pos[1] - nav.disp[1]) * k]; nav.dispAlong += (nav.target.along - nav.dispAlong) * k; }
+    state.map3.setOverlay('me', nav.disp, me, 0.5, 0.5, 5);
+    if (nav.follow) state.map3.followSmooth(nav.disp, nav.followY); // 지도는 띄엄띄엄 부드럽게 내 위치를 따라감
+    if (ts - nav.lastHeavy > 250) { nav.lastHeavy = ts; updateNav(nav.disp, nav.dispAlong); }
+    nav.raf = requestAnimationFrame(frame);
+  };
+  cancelAnimationFrame(nav.raf); nav.raf = requestAnimationFrame(frame);
+}
+function stopLoops() { const nav = state.nav; if (!nav) return; if (nav.watchId != null) navigator.geolocation.clearWatch(nav.watchId); cancelAnimationFrame(nav.raf); nav.watchId = null; nav.raf = null; nav.running = false; }
+function stopNav() { stopLoops(); state.nav = null; }
+
+function updateNav(pos, along) {
+  const nav = state.nav; if (!nav || nav.done) return;
+  const r = nav.route; nav.along = Math.max(0, Math.min(r.total, along)); const remain = r.total - nav.along;
+  const split = pointAt(r, nav.along);
+  state.map3.setLines([
+    { path: r.path, color: '#ffffff', weight: 12, opacity: 0.95 },
+    { path: [...r.path.slice(0, split.seg + 1), split.pos], color: '#c7c7cc', weight: 7 },
+    { path: [split.pos, ...r.path.slice(split.seg + 1)], color: '#55d1a5', weight: 7 },
+  ]);
+  const next = r.turns.find((t) => t.at > nav.along + 3);
+  if (next) { const d = next.at - nav.along; $('#turnDist').textContent = fmtDist(d); $('#turnText').textContent = `${fmtDist(d)} 앞 ${next.dir === 'right' ? '우회전' : '좌회전'}`; }
+  else { $('#turnDist').textContent = fmtDist(remain); $('#turnText').textContent = remain < 60 ? '곧 목적지예요' : `${fmtDist(remain)} 앞 목적지`; }
+  const remMin = r.total ? Math.ceil(nav.totalMin * remain / r.total) : 0; // 지정한 총 소요시간 기준
+  $('#remMin').textContent = `${remMin}분`; $('#remDist').textContent = fmtDist(remain);
+  $('#arriveAt').textContent = `${fmtClock(new Date(Date.now() + remMin * 60000))} 도착`;
+  const x = 24 + (r.total ? nav.along / r.total : 0) * (335 - 48);
+  $('#knob').style.left = `${x}px`; $('#lineDone').style.width = `${Math.max(0, x - 12)}px`; $('#lineTodo').style.left = `${x + 12}px`;
+  $('#knob').style.transform = `rotate(${bearing(r.path[split.seg], r.path[split.seg + 1]) - 40}deg)`; // 피그마 화살표가 약 40° 방향
+  if (remain <= CONFIG.ARRIVE_RADIUS_M) arrive();
+}
+function arrive() {
+  const nav = state.nav; nav.done = true; stopLoops();
+  $('#remMin').textContent = '0분'; $('#remDist').textContent = '0m'; $('#turnText').textContent = '목적지에 도착했어요'; $('#turnDist').textContent = '0m';
+  const hi = $('.modal .hi'); hi.src = 'assets/walk/routi_hi.gif?' + Date.now(); // 인사 gif를 처음부터 재생
+  $('#arrive').classList.add('on'); $('#toast').classList.remove('on');
+}
+
+/* =========================================================
+   5 : 도착 팝업 · 6 : 경로 저장하기
+   ========================================================= */
+$('#mClose').addEventListener('click', () => $('#arrive').classList.remove('on'));
+$('#mEnd').addEventListener('click', () => { $('#arrive').classList.remove('on'); go('home'); });
+$('#mSave').addEventListener('click', () => { // 경로 저장 화면은 매력 태그를 아무것도 안 고른 상태로 시작
+  $('#arrive').classList.remove('on');
+  document.querySelectorAll('.htag').forEach((t) => t.classList.remove('on')); $('#tagCount').textContent = '0/3';
+  go('save');
+});
+$('#saveBack').addEventListener('click', () => { // 도착 팝업으로 돌아가기 (안내는 다시 시작하지 않음)
+  document.querySelectorAll('.screen').forEach((x) => x.classList.toggle('active', x.id === 'route3')); $('#arrive').classList.add('on');
+});
+
+$('#routeName').addEventListener('input', (e) => ($('#nameCount').textContent = `${e.target.value.length}/40`));
+const tags = [...document.querySelectorAll('.htag')];
+const syncTags = () => ($('#tagCount').textContent = `${tags.filter((t) => t.classList.contains('on')).length}/3`);
+tags.forEach((t) => t.addEventListener('click', () => {
+  if (!t.classList.contains('on') && tags.filter((x) => x.classList.contains('on')).length >= 3) return toast('최대 3개까지 고를 수 있어요');
+  t.classList.toggle('on'); syncTags();
+}));
+let photos = [];
+$('#photoAdd').addEventListener('click', () => { if (photos.length >= 5) return toast('사진은 최대 5장까지예요'); $('#photoIn').click(); });
+$('#photoIn').addEventListener('change', (e) => {
+  for (const f of [...e.target.files]) { if (photos.length >= 5) break; const url = URL.createObjectURL(f); photos.push(url); $('#photos').appendChild(el(`<img class="thumb" src="${url}" alt="">`)); }
+  $('#photoCount').textContent = `${photos.length}/5`; e.target.value = '';
+});
+$('#saveRoute').addEventListener('click', () => {
+  const picked = tags.filter((t) => t.classList.contains('on'));
+  if (picked.length < 1) return toast('어떤 매력이 있는 길인지 1개 이상 골라 주세요'); // 최소 1개 ~ 최대 3개
+  const name = $('#routeName').value.trim() || ROUTES[state.choice || 'tree'].label;
+  try { const list = JSON.parse(localStorage.getItem('routi.saved') || '[]'); list.push({ name, route: state.choice, tags: tags.filter((t) => t.classList.contains('on')).map((t) => t.textContent), photos: photos.length, at: Date.now() }); localStorage.setItem('routi.saved', JSON.stringify(list)); } catch {}
+  showSavedName(name);
+  setTab('my'); go('my'); $('.myscroll').scrollTop = 0; // 저장 후 마이페이지로
+  toast(`'${name}'을 저장했어요`);
+});
+
+/* 마이페이지: 방금 저장한 경로 이름을 '나의 루트' 맨 첫 카드(등하교 지름길 자리)에 표시 */
+function showSavedName(name) { const t = $('#mySaved'); if (t) t.textContent = name; }
+/* 걷기 유형 바꾸기: 4개 중 1개 선택 (기본 루티) */
+$('.typebtn').addEventListener('click', () => go('chsel'));
+$('#chBack').addEventListener('click', () => go('my'));
+document.querySelectorAll('.chcard').forEach((c) => c.addEventListener('click', () => {
+  document.querySelectorAll('.chcard').forEach((x) => x.classList.toggle('on', x === c));
+  state.character = c.dataset.ch;
+}));
+
+/* ---------- 커뮤니티 · 검색 · 글 작성 ---------- */
+// 하트: 누르면 초록 하트 · 초록 숫자 · 태그도 초록(피그마 '노을따라 걷는 한강 산책' 카드), 한 번 더 누르면 해제
+document.querySelectorAll('.ccard .like').forEach((h) => h.addEventListener('click', () => {
+  const on = !h.classList.contains('on');
+  h.classList.toggle('on', on);
+  h.querySelector('img').src = `assets/cm/heart${on ? '-on' : ''}.svg`;
+  h.closest('.ccard').querySelector('.ctag').classList.toggle('on', on);
+  const num = h.lastChild; // 좋아요 숫자: 누르면 +1, 해제하면 −1
+  num.textContent = (parseInt(num.textContent.replace(/,/g, ''), 10) + (on ? 1 : -1)).toLocaleString('en-US');
+}));
+document.querySelectorAll('#cChips .chip').forEach((c) => c.addEventListener('click', () => document.querySelectorAll('#cChips .chip').forEach((x) => x.classList.toggle('on', x === c))));
+$('#cSearchBar').addEventListener('click', () => { go('search'); $('#sInput').value = ''; renderSearch(); });
+$('#sBack').addEventListener('click', () => go('community'));
+const REGIONS = [
+  ['성수동', '서울특별시 성동구', '성수'], ['성수역', '서울특별시 성동구 · 2호선', '성수'], ['서울숲역', '서울특별시 성동구 · 수인분당선', '성수 서울숲'],
+  ['상수동', '서울특별시 마포구', '상수'], ['상수역', '서울특별시 마포구 · 6호선', '상수'], ['망원동', '서울특별시 마포구', '망원'], ['망원역', '서울특별시 마포구 · 6호선', '망원'],
+  ['연남동', '서울특별시 마포구', '연남'], ['합정역', '서울특별시 마포구 · 2호선 · 6호선', '합정'], ['홍대입구역', '서울특별시 마포구 · 2호선', '홍대 홍익'],
+  ['서교동', '서울특별시 마포구', '서교 홍대'], ['여의도', '서울특별시 영등포구', '여의도'], ['여의나루역', '서울특별시 영등포구 · 5호선', '여의도 한강'],
+  ['북촌', '서울특별시 종로구', '북촌'], ['서촌', '서울특별시 종로구', '서촌'], ['한강공원', '서울특별시', '한강'],
+];
+const rItem = ([n, sub]) => `<button class="ritem" type="button"><span class="pinbg"><img src="assets/cm/pin.svg" width="20" height="20" alt=""></span><span class="nm"><b>${n}</b><small>${sub}</small></span><img src="assets/cm/chev.svg" width="16" height="16" alt=""></button>`;
+function renderSearch() {
+  const q = $('#sInput').value.trim();
+  $('#sBody').classList.toggle('typing', q.length > 0); // 입력하면 '검색 입력' 화면 (검색 결과)
+  if (!q) return;
+  const hit = REGIONS.filter((r) => r[0].includes(q) || r[2].split(' ').some((k) => k.includes(q) || q.includes(k)));
+  $('#sList').innerHTML = hit.length ? hit.map(rItem).join('<i></i>') : '<p class="sempty">검색 결과가 없어요</p>';
+}
+$('#sInput').addEventListener('input', renderSearch);
+$('#sClear').addEventListener('click', () => { $('#sInput').value = ''; renderSearch(); $('#sInput').focus(); });
+$('#search').addEventListener('click', (e) => { // 지역·추천 동네를 고르면 커뮤니티로
+  const it = e.target.closest('.ritem'); if (it) return go('community');
+  const ch = e.target.closest('.schips .chip'); if (ch) { $('#sInput').value = ch.textContent; renderSearch(); }
+});
+const wTags = [...document.querySelectorAll('.wtag')];
+const wPicked = () => wTags.filter((t) => t.classList.contains('on')).length;
+wTags.forEach((t) => t.addEventListener('click', () => {
+  if (!t.classList.contains('on') && wPicked() >= 3) return toast('최대 3개까지 고를 수 있어요');
+  t.classList.toggle('on'); $('#wTagCnt').textContent = `${wPicked()}/3`;
+}));
+let wPhotos = 0;
+function openWrite() { // 글 작성은 매력 태그를 아무것도 안 고른 상태로 시작
+  wTags.forEach((t) => t.classList.remove('on')); $('#wTagCnt').textContent = '0/3';
+  $('#wName').value = ''; $('#wNameCnt').textContent = '0/40'; $('#wIntro').value = ''; $('#wIntroCnt').textContent = '0/500';
+  document.querySelectorAll('#wPhotos .thumb').forEach((x) => x.remove()); wPhotos = 0; $('#wPhotoCnt').textContent = '0/5';
+  $('.wscroll').scrollTop = 0; go('cwrite');
+}
+$('#cWrite').addEventListener('click', openWrite);
+$('#wClose').addEventListener('click', () => go('community'));
+$('#wName').addEventListener('input', (e) => ($('#wNameCnt').textContent = `${e.target.value.length}/40`));
+$('#wIntro').addEventListener('input', (e) => ($('#wIntroCnt').textContent = `${e.target.value.length}/500`));
+$('#wAdd').addEventListener('click', () => { if (wPhotos >= 5) return toast('사진은 최대 5장까지예요'); $('#wPhotoIn').click(); });
+$('#wPhotoIn').addEventListener('change', (e) => {
+  for (const f of [...e.target.files]) { if (wPhotos >= 5) break; wPhotos++; $('#wPhotos').appendChild(el(`<img class="thumb" src="${URL.createObjectURL(f)}" alt="">`)); }
+  $('#wPhotoCnt').textContent = `${wPhotos}/5`; e.target.value = '';
+});
+const wSubmit = () => {
+  if (wPicked() < 1) return toast('어떤 매력이 있는 길인지 1개 이상 골라 주세요'); // 최소 1개 ~ 최대 3개
+  go('community'); $('.cscroll').scrollTop = 0; toast('루트를 공유했어요');
+};
+$('#wShare').addEventListener('click', wSubmit);
+$('#wReg').addEventListener('click', wSubmit);
+/* 마이페이지: 마우스로 끌어서 위아래로 넘기기 */
+[$('.myscroll'), ...document.querySelectorAll('.dragscroll')].forEach((sc) => {
+  let y0 = null, top0 = 0, moved = false;
+  sc.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.target.closest('input,textarea,button,label')) return; y0 = e.clientY; top0 = sc.scrollTop; moved = false; sc.setPointerCapture(e.pointerId); sc.style.cursor = 'grabbing'; });
+  sc.addEventListener('pointermove', (e) => { if (y0 === null) return; const k = $('#phone').getBoundingClientRect().height / 874; const d = (e.clientY - y0) / k; if (Math.abs(d) > 3) moved = true; sc.scrollTop = top0 - d; });
+  const end = () => { y0 = null; sc.style.cursor = ''; };
+  sc.addEventListener('pointerup', end); sc.addEventListener('pointercancel', end);
+  sc.addEventListener('dragstart', (e) => e.preventDefault()); // 사진이 끌려 나가지 않게
+});
+
+/* =========================================================
+   시작
+   ========================================================= */
+loadKakao().then(() => {
+  KAKAO_OK = true;
+  new kakao.maps.services.Geocoder().addressSearch(CONFIG.DEST.address, (res, st) => { if (st === kakao.maps.services.Status.OK && res[0]) { CONFIG.DEST.lat = +res[0].y; CONFIG.DEST.lng = +res[0].x; } });
+}).catch((e) => console.warn('[루티] 카카오맵을 불러오지 못해 간이 지도로 실행해요. 키·도메인 등록·카카오맵 사용 설정을 확인하세요.', e.message));
+</script>
+</body>
+</html>

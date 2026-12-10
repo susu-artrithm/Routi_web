@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="242.131" height="98.349" viewBox="0 0 242.131 98.349" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="&#235;&#167;&#144;&#237;&#146;&#141;&#236;&#132;&#160;" filter="url(#filter0_d_0_98)">
+<path id="Polygon 4" d="M120.969 78.7357L113.304 66.1142L128.633 66.1142L120.969 78.7357Z" fill="white"/>
+<rect id="Rectangle 240660458" x="18.8" y="17.9867" width="204.531" height="49.6139" rx="20.2506" fill="white"/>
+</g>
+<defs>
+<filter id="filter0_d_0_98" x="0" y="8.34465e-07" width="242.131" height="98.349" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="0.813342"/>
+<feGaussianBlur stdDeviation="9.4"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.878916 0 0 0 0 0.878916 0 0 0 0 0.905705 0 0 0 1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_98"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_98" result="shape"/>
+</filter>
+</defs>
+</svg>
