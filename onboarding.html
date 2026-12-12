@@ -166,7 +166,7 @@
     <img class="glow" src="assets/icons/glow-onboarding.svg" alt="">
     <p class="abs cx tagline">매일 걷는 길도 나답게</p>
     <img class="abs logo" src="assets/icons/logo.svg" alt="Routi">
-    <img class="char" data-src="assets/onboarding/char-splash.png" style="width:251.129px;height:229.5px;left:75.4px;top:352.75px" alt="">
+    <img class="char" data-src="assets/onboarding/walkrouti.gif" style="width:225px;height:225px;left:88px;top:347px" alt=""><!-- 피그마 Splash 'walkrouti 1' -->
     <button class="cta dark" data-next>시작하기</button>
   </section>
 
@@ -192,10 +192,12 @@
   <section class="screen" id="ob2" data-step="2">
     <img class="glow" src="assets/icons/glow-onboarding.svg" alt="">
     <div class="title">걸을 때 어느 쪽에<br>더 가까우세요?</div>
-    <!-- 캐릭터 3장 모두 같은 자리·크기(2-1 기준)에 두고, 고른 원에 맞는 것만 보여 줌 -->
-    <img class="char" id="char21" data-src="assets/onboarding/char-2-1.png" style="width:252.114px;height:230.4px;left:75.18px;top:301px" alt="">
-    <img class="char" id="char22" data-src="assets/onboarding/char-2-2.png" style="width:252.114px;height:230.4px;left:75.18px;top:301px;opacity:0" alt="">
-    <img class="char" id="char22b" data-src="assets/onboarding/char-2-2b.png" style="width:252.114px;height:230.4px;left:75.18px;top:301px;opacity:0" alt="">
+    <!-- 피그마 '1'~'5' 프레임: 원마다 캐릭터·위치·크기가 다름. 고른 원에 맞는 것만 보여 줌 -->
+    <img class="char" id="sp1" data-src="assets/onboarding/char-2-2.png" style="width:252.98px;height:226.7px;left:72.02px;top:273.65px;opacity:0" alt="">
+    <img class="char" id="sp2" data-src="assets/onboarding/char-2-2b.png" style="width:252.67px;height:226.7px;left:72.02px;top:273.65px;opacity:0" alt="">
+    <img class="char" id="sp3" data-src="assets/onboarding/char-2-1.png" style="width:261.52px;height:239px;left:70.48px;top:268.48px" alt="">
+    <img class="char" id="sp4" data-src="assets/onboarding/char-2-4.png" style="width:240px;height:240px;left:85px;top:270px;opacity:0" alt="">
+    <img class="char" id="sp5" data-src="assets/onboarding/char-2-5.png" style="width:240px;height:240px;left:84px;top:270px;opacity:0" alt="">
     <p class="abs cx caption" id="speedCaption">조금 걸려도 좋은 길이면 괜찮아요</p>
     <p class="abs lbl" style="left:55.5px">빨리 도착</p>
     <p class="abs lbl" style="left:347.5px">걷는 재미</p>
@@ -385,16 +387,22 @@ SPOTS.forEach((s, i) => {
   slider.appendChild(b);
 });
 const knob = document.createElement('span'); knob.className = 'knob'; slider.appendChild(knob);
+// 피그마 '1'~'5' 프레임 문구 (1·2: 빨리 도착 쪽, 3·4·5: 걷는 재미 쪽)
+const SPEED_TEXT = [
+  { cap: '일단 빨리 도착하는 게 최고예요!', hint: '느낌대로 슬라이더를 배치해 주세요.', top: 526 },
+  { cap: '일단 빨리 도착하는 게 최고예요!', hint: '느낌대로 슬라이더를 배치해 주세요.', top: 526 },
+  { cap: '조금 걸려도 좋은 길이면 괜찮아요', hint: '느낌대로 슬라이더를 배치해 주세요.', top: 530 },
+  { cap: '조금 돌아가도 좋은 길이면 괜찮아요', hint: '느낌대로 슬라이더를 배치해 주세요.', top: 530 },
+  { cap: '많이 돌아가도 좋은 길이면 괜찮아요', hint: '느낌대로 슬라이더를 배치해 주세요.', top: 530 },
+];
 function setSpeed(i) {
   answers.speed = i + 1;
-  const s = SPOTS[i], d = s.r * 1.28; // 피그마: 큰 원(r20) 안 점 r12.8 → 같은 비율
+  const s = SPOTS[i], d = s.r === 20 ? 25.6 : 20; // 피그마: 양 끝 큰 원 안 점 25.6px, 가운데 작은 원 안 점 20px
   knob.style.left = s.x + 'px'; knob.style.width = knob.style.height = d + 'px';
-  const fast = i <= 1; // 1·2번째 원 → 빨리 도착 쪽 문구, 3·4·5번째 원 → 걷는 재미 쪽 문구
-  // 1번째 원: char-2-2(원본 그대로) / 2번째 원: char-2-2b / 3·4·5번째 원: char-2-1
-  const show = i === 0 ? 'char22' : i === 1 ? 'char22b' : 'char21';
-  ['char21', 'char22', 'char22b'].forEach((id) => { const n = document.getElementById(id); if (n) n.style.opacity = id === show ? 1 : 0; });
-  $('#speedCaption').textContent = fast ? '일단 빨리 도착하는 게 최고예요!' : '조금 걸려도 좋은 길이면 괜찮아요';
-  $('#speedHint').textContent = fast ? '느낌대로 루티를 배치해 주세요.' : '느낌대로 슬라이더를 배치해 주세요.';
+  [1, 2, 3, 4, 5].forEach((n) => { const c = document.getElementById('sp' + n); if (c) c.style.opacity = n === i + 1 ? 1 : 0; });
+  const t = SPEED_TEXT[i];
+  $('#speedCaption').textContent = t.cap; $('#speedCaption').style.top = t.top + 'px';
+  $('#speedHint').textContent = t.hint;
 }
 setSpeed(2);
 // 원 위를 끌어서 옮길 수도 있게
