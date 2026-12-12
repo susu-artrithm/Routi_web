@@ -68,6 +68,11 @@
   .avatar .routi-blob { position: absolute; inset: 7px; }
   .rbody { padding-top: 15px; display: flex; flex-direction: column; gap: 16px; }
   .r.inline .rbody { padding-top: 0; }
+  /* '건너뛰기' (피그마 route 2 945:9165 / 호버 945:9172) — '좋아요! 혹시 더 원하는 게 있나요?' 글자 아래 */
+  .skip { align-self: flex-start; margin: -25px 0 0 60px; height: 28px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 3px; background: #fff; border: 1px solid #e5e5ea; border-radius: 12px; font-family: var(--wanted); font-weight: 600; font-size: 12px; line-height: 18px; color: #8e8e93; white-space: nowrap; transition: background .15s, color .15s; }
+  .skip svg path { fill: #8e8e93; transition: fill .15s; }
+  .skip:hover { background: #aeaeb2; color: #f2f2f7; }
+  .skip:hover svg path { fill: #f2f2f7; }
   .r.cta-row .rbody { padding-top: 19px; gap: 8px; }
   .rt { font-family: var(--wanted); font-weight: 600; font-size: 16px; line-height: 1.55; color: rgba(0,0,0,.8); white-space: nowrap; }
   .rs { font-family: var(--wanted); font-size: 14px; line-height: 1.5; color: rgba(0,0,0,.6); }
@@ -175,7 +180,7 @@
   .dim.on { display: block; animation: fadeIn .2s ease; }
   .modal { position: absolute; left: 41px; top: 277px; width: 320px; height: 320px; background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,.15); }
   .modal h2 { position: absolute; left: 77px; top: 28px; font-family: var(--wanted); font-weight: 600; font-size: 20px; line-height: 1.4; white-space: nowrap; }
-  .modal .hi { position: absolute; left: 82px; top: 42px; width: 156px; height: 208px; object-fit: cover; }
+  .modal .hi { position: absolute; left: 81px; top: 70px; width: 158px; height: 158px; object-fit: contain; } /* 피그마 route 5 'routi hi 2' (화면 122,347 · 158×158) */
   .modal .x { position: absolute; left: 279px; top: 16px; width: 24px; height: 24px; }
   .modal .bottom { position: absolute; left: 15px; top: 228px; width: 290px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
   .modal .q { font-weight: 500; font-size: 13px; color: var(--g600); }
@@ -551,7 +556,7 @@
     <div class="dim" id="arrive">
       <div class="modal">
         <h2>목적지에 도착했어요!</h2>
-        <img class="hi" src="assets/walk/routi_hi.gif" alt="">
+        <img class="hi" src="assets/walk/routi_hi2.gif" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/walk/routi_hi.gif'}" alt="">
         <button class="x" id="mClose" aria-label="닫기"><img src="assets/icons/close-black.svg" width="24" height="24" alt=""></button>
         <div class="bottom">
           <p class="q">경로가 만족스러우셨나요?</p>
@@ -633,16 +638,16 @@
           <div class="cbanner"><span class="r"><img src="assets/cm/routi.png" alt=""></span><p>우리 동네에서 인기 많은 길이예요!</p></div>
         </div>
         <div class="clist">
-          <div class="lhead"><p class="h">이웃이 추천한 길</p><span class="sort">인기순<img src="assets/cm/sort.svg" width="16" height="16" alt=""></span></div>
+          <div class="lhead"><p class="h">이웃이 추천한 길</p><span class="sort">추천순<img src="assets/cm/sort.svg" width="16" height="16" alt=""></span></div>
           <div class="ccard"><div class="pics"><b style="left:-1px;top:-1px;width:362px;height:210px"><img class="cov" src="assets/cm/1a.png" alt=""><i class="g"></i></b><b style="left:-1px;top:-3px;width:369px;height:214px"><b class="in"><img src="assets/cm/1b.png" style="left:0.06%;top:-129.78%;width:100%;height:229.84%" alt=""></b><img class="fill" src="assets/cm/1c.png" alt=""><i class="g"></i></b></div>
             <div class="info"><span class="ctag">한강 산책</span><p class="ct">상수에서 연남까지 걸어가기</p><p class="cm">41분 ∙ 3.1km</p><span class="dv"></span>
               <div class="row"><span class="who">모르는개산책 ∙ 상수동</span><button class="like" type="button" aria-label="좋아요"><img src="assets/cm/heart.svg" width="17" height="17" alt="">254</button></div></div></div>
           <div class="ccard"><div class="pics"><b style="left:-1px;top:-1px;width:362px;height:210px"><img class="cov" src="assets/cm/1a.png" alt=""><i class="g"></i></b><b style="left:-1px;top:-3px;width:369px;height:214px"><b class="in"><img src="assets/cm/2.png" style="left:0.11%;top:-95.07%;width:100%;height:229.84%" alt=""></b><i class="g"></i></b></div>
             <div class="info"><span class="ctag">등하교</span><p class="ct">비 안 맞고 홍문관에서 C동까지</p><p class="cm">15분 ∙ 1.2km</p><span class="dv"></span>
               <div class="row"><span class="who">홍알앎 ∙ 상수동</span><button class="like" type="button" aria-label="좋아요"><img src="assets/cm/heart.svg" width="17" height="17" alt="">759</button></div></div></div>
-          <div class="ccard"><div class="pics"><b style="left:-1px;top:-3px;width:369px;height:214px"><img class="cov" src="assets/cm/3.png" alt=""><i class="g"></i></b></div>
-            <div class="info"><span class="ctag on">한강 산책</span><p class="ct">노을따라 걷는 한강 산책</p><p class="cm">35분 ∙ 3.7km</p><span class="dv"></span>
-              <div class="row"><span class="who">걷는하루 ∙ 망원동</span><button class="like on" type="button" aria-label="좋아요"><img src="assets/cm/heart-on.svg" width="17" height="17" alt="">126</button></div></div></div>
+          <div class="ccard"><div class="pics"><b style="left:-1px;top:-3px;width:369px;height:214px"><img class="cov" src="assets/cm/3b.png" onerror="this.onerror=null;this.src='assets/cm/3.png'" alt=""><i class="g"></i></b></div>
+            <div class="info"><span class="ctag on">동네 산책</span><p class="ct">클럽거리 피해서 상수 골목으로</p><p class="cm">35분 ∙ 3.7km</p><span class="dv"></span>
+              <div class="row"><span class="who">조용희 ∙ 상수동</span><button class="like on" type="button" aria-label="좋아요"><img src="assets/cm/heart-on.svg" width="17" height="17" alt="">126</button></div></div></div>
           <div class="ccard"><div class="pics"><b style="left:-1px;top:-3px;width:369px;height:214px"><b class="in"><img src="assets/cm/4.png" style="left:0.07%;top:-111.32%;width:100%;height:229.84%" alt=""></b><i class="g"></i></b></div>
             <div class="info"><span class="ctag">붕어빵</span><p class="ct">홍대 붕어빵 지도</p><p class="cm">32분 ∙ 3.1km</p><span class="dv"></span>
               <div class="row"><span class="who">교통사고를세글자로 ∙ 상수동</span><button class="like" type="button" aria-label="좋아요"><img src="assets/cm/heart.svg" width="17" height="17" alt="">3,124</button></div></div></div>
@@ -962,7 +967,7 @@ async function startChat(msg) {
   await typing(900);
   const opts = Object.entries(ROUTES).filter(([, r]) => !r.hidden)
     .map(([k, r]) => `<button class="opt" data-k="${k}"><span class="ic">${ICON(r.icon)}</span>${r.label}</button>`).join('');
-  const row = addRouti(`<div><p class="rt">오늘 퇴근길을 더 특별하게 만들어볼까요?</p><p class="rs">가고 싶은 길을 선택해주세요</p></div><div class="opts">${opts}</div>`);
+  const row = addRouti(`<div><p class="rt">오늘 하교길을 더 특별하게 만들어볼까요?</p><p class="rs">가고 싶은 길을 선택해주세요</p></div><div class="opts">${opts}</div>`);
   row.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => pick(b, row)));
 }
 async function pick(btn, row) {
@@ -972,6 +977,10 @@ async function pick(btn, row) {
   await typing(800);
   addRouti('<p class="rt">좋아요! 혹시 더 원하는 게 있나요?</p>', 'inline');
   state.waitReply = true; $('#chatIn').focus();
+  // 건너뛰기: 추가 답장 없이 바로 추천 경로 로딩으로
+  const skip = el('<button class="skip" type="button">건너뛰기<svg width="10" height="9" viewBox="0 0 10 9" fill="none" aria-hidden="true"><path d="M8.0875 5H2V4H8.0875L5.2875 1.2L6 0.5L10 4.5L6 8.5L5.2875 7.8L8.0875 5Z"/></svg></button>');
+  skip.addEventListener('click', () => { if (!state.waitReply) return; state.waitReply = false; skip.remove(); showCta(); });
+  chat.appendChild(skip); scrollChat();
 }
 async function showCta() {
   const row = addRouti('<img class="dots" src="assets/icons/dots.svg" width="26" height="6" alt="">', 'cta-row');
@@ -988,7 +997,7 @@ $('#homeForm').addEventListener('submit', (e) => {
 $('#chatForm').addEventListener('submit', async (e) => {
   e.preventDefault(); const v = $('#chatIn').value.trim(); if (!v) return;
   $('#chatIn').value = ''; addUser(v);
-  if (state.waitReply) { state.waitReply = false; return showCta(); }
+  if (state.waitReply) { state.waitReply = false; chat.querySelector('.skip')?.remove(); return showCta(); }
   if (!state.choice) { await typing(600); addRouti('<p class="rt">먼저 가고 싶은 길을 골라주세요!</p>', 'inline'); }
 });
 
@@ -1144,7 +1153,7 @@ function updateNav(pos, along) {
 function arrive() {
   const nav = state.nav; nav.done = true; stopLoops();
   $('#remMin').textContent = '0분'; $('#remDist').textContent = '0m'; $('#turnText').textContent = '목적지에 도착했어요'; $('#turnDist').textContent = '0m';
-  const hi = $('.modal .hi'); hi.src = 'assets/walk/routi_hi.gif?' + Date.now(); // 인사 gif를 처음부터 재생
+  const hi = $('.modal .hi'); hi.src = (hi.dataset.fb ? 'assets/walk/routi_hi.gif?' : 'assets/walk/routi_hi2.gif?') + Date.now(); // 인사 gif를 처음부터 재생 (새 gif가 없으면 예전 gif)
   $('#arrive').classList.add('on'); $('#toast').classList.remove('on');
 }
 
